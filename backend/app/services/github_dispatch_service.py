@@ -211,7 +211,7 @@ class GitHubDispatchService:
                                 self.workflow_dispatch_url, headers=headers, json=wf_payload
                             )
 
-                    if wf_resp.status_code == 204:
+                    if wf_resp.status_code in (200, 204):
                         logger.info(
                             "GitHub Actions workflow_dispatch fallback successful for repo %s/%s (workflow: %s)",
                             self._owner,

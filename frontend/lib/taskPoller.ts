@@ -12,6 +12,7 @@
 import type { TaskResponse } from "./types";
 
 export interface TaskPollerCallbacks {
+  onProgress?: (task: TaskResponse) => void;
   onSuccess: (task: TaskResponse) => void | Promise<void>;
   onError: (errorMessage: string) => void | Promise<void>;
   onCancelled?: (task: TaskResponse) => void | Promise<void>;
@@ -89,7 +90,9 @@ export class TaskPoller {
             await callbacks.onError("Background task was cancelled.");
           }
         }
-        // "queued" and "running" keep polling
+        else {
+          callbacks.onProgress?.(task);
+        }
       } catch {
         // Transient fetch or network error — ignore and retry on next tick
       }

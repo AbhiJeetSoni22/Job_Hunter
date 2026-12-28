@@ -32,7 +32,16 @@ from app.services.user_service import UserService
 from tests.conftest import needs_db
 
 
+@pytest.fixture
+def successful_delivery(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.services.email_service.EmailService.send_otp_email",
+        lambda self, to_email, otp_code: True,
+    )
+
+
 @needs_db
+@pytest.mark.usefixtures("successful_delivery")
 def test_http_otp_request_success(client: TestClient, db: Session) -> None:
     """POST /api/auth/otp/request returns 200 OK and ApiResponse[OtpResponse]."""
     response = client.post(
@@ -48,6 +57,7 @@ def test_http_otp_request_success(client: TestClient, db: Session) -> None:
 
 
 @needs_db
+@pytest.mark.usefixtures("successful_delivery")
 def test_http_otp_request_cooldown(client: TestClient, db: Session) -> None:
     """POST /api/auth/otp/request within cooldown returns 429 RATE_LIMIT_EXCEEDED."""
     client.post(

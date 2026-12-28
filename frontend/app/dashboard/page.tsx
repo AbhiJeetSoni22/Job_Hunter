@@ -33,7 +33,7 @@ interface DashStats {
 const SCORING_POLL_INTERVAL_MS = 2_000;
 const SCORING_POLL_TIMEOUT_MS = 90_000;
 const TASK_POLL_INTERVAL_MS = 2_000;
-const TASK_POLL_TIMEOUT_MS = 120_000;
+const TASK_POLL_TIMEOUT_MS = 15 * 60_000;
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -83,6 +83,7 @@ export default function DashboardPage() {
   const [dashStats, setDashStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState("Requesting sync…");
   const [error, setError] = useState<string | null>(null);
 
   // Search & Filter state for dashboard recommendations
@@ -241,14 +242,18 @@ export default function DashboardPage() {
   async function handleSync() {
     if (syncing || scoring) return;
     setSyncing(true);
+    setSyncStatus("Requesting sync…");
     try {
       const task = await enqueueScraper();
-      addToast("Sync task queued in background.", "info");
+      setSyncStatus("Sync queued…");
 
       if (!taskPollerRef.current) {
         taskPollerRef.current = new TaskPoller(
           getTask,
           () => ({
+            onProgress: (task) => setSyncStatus(
+              task.status === "running" ? "Sync running…" : "Sync queued…",
+            ),
             onSuccess: async (completedTask) => {
               callbacksRef.current.setSyncing(false);
 
@@ -271,7 +276,13 @@ export default function DashboardPage() {
                 }
               }
 
-              if (totalNew !== null) {
+              const runs = completedTask.result?.runs;
+              const failures = Array.isArray(runs) ? runs.filter(run => run?.error).length : 0;
+              if (failures && Array.isArray(runs) && failures === runs.length) {
+                callbacksRef.current.addToast("All job sources failed to sync.", "error");
+              } else if (failures) {
+                callbacksRef.current.addToast(`Partial sync — ${totalNew ?? 0} new jobs. Some sources failed.`, "info");
+              } else if (totalNew !== null) {
                 callbacksRef.current.addToast(
                   `Sync complete — ${totalNew} new job${totalNew !== 1 ? "s" : ""} found.`,
                   "success",
@@ -308,7 +319,7 @@ export default function DashboardPage() {
             onTimeout: async () => {
               callbacksRef.current.setSyncing(false);
               callbacksRef.current.addToast(
-                "Sync is taking longer than expected. It will continue running in the background.",
+                "Stopped checking after 15 minutes. The sync may still be queued or running.",
                 "info",
               );
               await callbacksRef.current.loadStats();
@@ -397,7 +408,7 @@ export default function DashboardPage() {
             className="font-semibold gap-2"
           >
             {syncing
-              ? "Syncing Boards…"
+              ? syncStatus
               : scoring
                 ? `Scoring ${scoring.scored + scoring.failed}/${scoring.total}…`
                 : "🔄 Sync Jobs"}
