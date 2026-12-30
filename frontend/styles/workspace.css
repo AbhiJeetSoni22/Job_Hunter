@@ -67,6 +67,15 @@ html:has(header[data-workspace]) body {
   color: var(--color-text);
   font-family: "Segoe UI", system-ui, sans-serif;
 }
+/* Keep the header, content and footer aligned across the full workspace. */
+header[data-workspace] > nav,
+body:has(header[data-workspace]) main,
+body:has(header[data-workspace]) footer > div {
+  width: 100%;
+  max-width: none;
+  padding-inline: clamp(16px, 2.5vw, 48px);
+}
+
 header[data-workspace].nav-glass {
   background: color-mix(in srgb, var(--color-surface) 94%, transparent) !important;
   border-color: var(--color-border) !important;
