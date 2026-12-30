@@ -21,6 +21,7 @@ import {
   ApiClientError,
 } from "@/lib/api";
 import { TaskPoller } from "@/lib/taskPoller";
+import { syncWarning } from "@/lib/syncWarning";
 import type { DashboardStats, JobStatus, TopMatchItem } from "@/lib/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -28,6 +29,7 @@ import type { DashboardStats, JobStatus, TopMatchItem } from "@/lib/types";
 interface DashStats {
   hasResume: boolean | null;
   lastSync: string | null;
+  warning: string | null;
 }
 
 const SCORING_POLL_INTERVAL_MS = 2_000;
@@ -67,7 +69,10 @@ async function fetchStats(): Promise<DashStats> {
       ? (scraperResult.value[0]?.completed_at ?? null)
       : null;
 
-  return { hasResume, lastSync };
+  const warning = scraperResult.status === "fulfilled"
+    ? syncWarning(scraperResult.value)
+    : null;
+  return { hasResume, lastSync, warning };
 }
 
 // ── Page Component ─────────────────────────────────────────────────────────────
@@ -79,6 +84,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashStats>({
     hasResume: null,
     lastSync: null,
+    warning: null,
   });
   const [dashStats, setDashStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -277,11 +283,9 @@ export default function DashboardPage() {
               }
 
               const runs = completedTask.result?.runs;
-              const failures = Array.isArray(runs) ? runs.filter(run => run?.error).length : 0;
-              if (failures && Array.isArray(runs) && failures === runs.length) {
-                callbacksRef.current.addToast("All job sources failed to sync.", "error");
-              } else if (failures) {
-                callbacksRef.current.addToast(`Partial sync — ${totalNew ?? 0} new jobs. Some sources failed.`, "info");
+              const warning = syncWarning(runs);
+              if (warning) {
+                setStats(previous => ({ ...previous, warning }));
               } else if (totalNew !== null) {
                 callbacksRef.current.addToast(
                   `Sync complete — ${totalNew} new job${totalNew !== 1 ? "s" : ""} found.`,
@@ -421,6 +425,13 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {stats.warning && !syncing && (
+        <div role="alert" className="rounded-xl border p-4 text-sm"
+          style={{ color: "var(--color-gold)", borderColor: "currentColor" }}>
+          {stats.warning}
+        </div>
+      )}
 
       {/* ── Error Banner if API fails ──────────────────────────────── */}
       {error && (

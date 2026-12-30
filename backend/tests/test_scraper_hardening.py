@@ -178,6 +178,20 @@ class TestRemoteOKScraper:
 
 
 class TestYCScraper:
+    def test_whole_card_link(self) -> None:
+        anchor = MagicMock()
+        anchor.evaluate.return_value = {
+            "title": "Backend Engineer",
+            "company": "Example",
+            "location": "Seattle, WA",
+            "description": "Example builds tools for engineers. Backend Engineer",
+        }
+        job = YCJobsScraper()._extract_from_anchor(anchor, "https://www.workatastartup.com/jobs/123")
+        assert job and job.title == "Backend Engineer" and job.company == "Example"
+        assert job.location == "Seattle, WA"
+        anchor.evaluate.return_value["company"] = ""
+        assert YCJobsScraper()._extract_from_anchor(anchor, "https://www.workatastartup.com/jobs/124") is None
+
 
     def test_yc_selector_fallback_behavior(self) -> None:
         """14. YC selector fallback behavior for location, description, and date."""

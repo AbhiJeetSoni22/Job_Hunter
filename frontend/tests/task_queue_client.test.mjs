@@ -8,6 +8,15 @@ import {
   cancelTask,
 } from "../lib/api.ts";
 import { TaskPoller } from "../lib/taskPoller.ts";
+import { syncWarning } from "../lib/syncWarning.ts";
+
+test("dashboard distinguishes empty results, partial sync and total failure", () => {
+  const ok = { source: "remoteok", jobs_found: 0, error: null };
+  const failed = { source: "yc_jobs", error: "parser failure" };
+  assert.equal(syncWarning([ok]), null);
+  assert.match(syncWarning([ok, failed]), /Partial sync.*YC Jobs/);
+  assert.match(syncWarning([failed]), /Sync failed.*YC Jobs/);
+});
 
 /**
  * Helper to mock globalThis.fetch for api.ts tests.

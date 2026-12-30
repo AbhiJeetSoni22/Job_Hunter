@@ -122,14 +122,7 @@ class YCJobsScraper(BaseScraper):
 
     def _extract_jobs(self, page: Page) -> list[JobUpsertData]:
         """
-        Pure-locator extraction.  No JS evaluate calls.
-
-        Strategy:
-            - Collect all job-detail anchors (href matches /jobs/NNN).
-            - For each unique href, use a single evaluate_handle() call to find
-            the nearest ancestor containing a /companies/ link (replaces the
-            old 8-level XPath loop that caused ~8-12s of IPC overhead).
-            - Extract fields from that ancestor card element.
+        Parse unique numeric job links in both whole-card and legacy layouts.
         """
             # All job-detail links on page
         job_anchors = page.locator("a[href^='/jobs/']").all()
@@ -196,11 +189,38 @@ class YCJobsScraper(BaseScraper):
         return results
 
     def _extract_from_anchor(self, anchor: Locator, job_url: str) -> JobUpsertData | None:
-        """
-        Given a job-link anchor locator, find its card container and extract fields.
-        Card container = nearest ancestor that also holds a /companies/ link.
-        Falls back to immediate parent if no such ancestor found within 8 levels.
-        """
+        """Read the job link itself first, then fall back to legacy cards."""
+        # YC now wraps the entire card in the job link. Keep extraction
+        # inside it so a neighbouring company's name cannot leak into this job.
+        fields = anchor.evaluate(
+            """card => {
+                const heading = card.querySelector('h3');
+                if (!heading) return null;
+                const company = Array.from(card.querySelectorAll('p')).find(
+                    p => (p.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING)
+                         && p.innerText.trim()
+                );
+                const details = heading.nextElementSibling?.innerText || '';
+                return {
+                    title: heading.innerText.trim(),
+                    company: company?.innerText.trim() || '',
+                    location: details.split(/[·•]/)[1]?.trim() || '',
+                    description: card.innerText.trim()
+                };
+            }"""
+        )
+        if fields is not None:
+            if not fields["title"] or not fields["company"]:
+                return None
+            return JobUpsertData(
+                title=fields["title"][:500],
+                company=fields["company"][:500],
+                location=fields["location"][:200] or None,
+                description=re.sub(r"\s+", " ", fields["description"]),
+                url=job_url,
+                source=self.source,
+            )
+
         # Title from the anchor text
         title = (anchor.inner_text() or "").strip()
         if not title:
