@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, useTransition } from "react";
+import { Suspense, useRef, useState, useEffect, useCallback, useTransition } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { JobList } from "@/components/jobs/JobList";
 import { Button } from "@/components/ui/Button";
@@ -21,6 +22,7 @@ import type {
 // ── Filter state ───────────────────────────────────────────────────────────────
 
 interface Filters {
+  search: string;
   status: JobStatus | "";
   source: JobSource | "";
   scored: "" | "true" | "false";
@@ -30,6 +32,7 @@ interface Filters {
 }
 
 const DEFAULT_FILTERS: Filters = {
+  search: "",
   status: "",
   source: "",
   scored: "",
@@ -74,7 +77,7 @@ function FilterSelect({
         className="w-full focus:outline-none focus:border-[var(--color-gold)] transition-colors"
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value} style={{ background: "#161616", color: "#F5F1E8" }}>
+          <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
@@ -86,7 +89,42 @@ function FilterSelect({
 // ── Page ───────────────────────────────────────────────────────────────────────
 
 export default function JobsPage() {
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  return (
+    <ProtectedRoute>
+      <Suspense fallback={<JobCardSkeleton />}>
+        <JobsCatalog />
+      </Suspense>
+    </ProtectedRoute>
+  );
+}
+
+function JobsCatalog() {
+  const params = useSearchParams();
+  return <JobResults key={params.toString()} params={params} />;
+}
+
+function JobResults({ params }: { params: ReturnType<typeof useSearchParams> }) {
+  const [filters, setFilters] = useState<Filters>(() => {
+    const next = { ...DEFAULT_FILTERS };
+    const status = params.get("status");
+    if (status && ["saved", "applied", "interview", "offer", "rejected"].includes(status)) {
+      next.status = status as JobStatus;
+    }
+    const scored = params.get("scored");
+    if (scored === "true" || scored === "false") next.scored = scored;
+    const source = params.get("source");
+    if (source === "yc_jobs" || source === "remoteok") next.source = source;
+    return next;
+  });
+  const [term, setTerm] = useState("");
+  const request = useRef(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setFilters(prev => prev.search === term.trim() ? prev : { ...prev, search: term.trim(), page: 1 });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [term]);
   const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -102,6 +140,7 @@ export default function JobsPage() {
   }, []);
 
   const load = useCallback(async (f: Filters) => {
+    const token = ++request.current;
     setLoading(true);
     setError(null);
     try {
@@ -111,19 +150,22 @@ export default function JobsPage() {
         sort_by: f.sort_by,
         order: f.order,
       };
+      if (f.search) params.search = f.search;
       if (f.status) params.status = f.status as JobStatus;
       if (f.source) params.source = f.source as JobSource;
       if (f.scored !== "") params.scored = f.scored === "true";
 
       const result = await getJobs(params);
+      if (token !== request.current) return;
       setJobs(result.jobs);
       setTotal(result.total);
     } catch (err) {
+      if (token !== request.current) return;
       setError(
         err instanceof ApiClientError ? err.message : "Failed to load jobs.",
       );
     } finally {
-      setLoading(false);
+      if (token === request.current) setLoading(false);
     }
   }, []);
 
@@ -200,14 +242,13 @@ export default function JobsPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <ProtectedRoute>
-      <div>
+    <div className="jh-jobs">
         <PageHeader
         title="Jobs"
         subtitle={
           loading
             ? "Loading listings…"
-            : `${total} opportunity${total !== 1 ? "ies" : ""} collected`
+            : `${total} ${total === 1 ? "listing" : "listings"} found`
         }
         action={
           hasResume ? (
@@ -219,7 +260,7 @@ export default function JobsPage() {
               onClick={handleBulkScore}
               title="Score all unscored and stale jobs against your active resume"
             >
-              {bulkScoring ? "Scoring…" : "⭐ AI Bulk Score"}
+              {bulkScoring ? "Scoring…" : "✦ Bulk score"}
             </Button>
           ) : undefined
         }
@@ -248,12 +289,17 @@ export default function JobsPage() {
 
       {/* ── Filter bar ───────────────────────────────────────────────── */}
       <div
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6 p-4 rounded-lg card-elevated items-end"
+        className="jh-panel jh-filters grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5 p-4 items-end"
         style={{
           background: "var(--color-surface)",
           border: "1px solid var(--color-border)",
         }}
       >
+        <label className="jh-search col-span-full">
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
+          <input type="search" value={term} onChange={e => setTerm(e.target.value)}
+            maxLength={150} aria-label="Search jobs" placeholder="Search roles, companies or locations" />
+        </label>
         <FilterSelect
           label="Status"
           value={filters.status}
@@ -302,17 +348,17 @@ export default function JobsPage() {
           value={filters.order}
           onChange={(v) => update({ order: v as "asc" | "desc" })}
           options={[
-            { value: "desc", label: "Newest first" },
-            { value: "asc", label: "Oldest first" },
+            { value: "desc", label: "Descending" },
+            { value: "asc", label: "Ascending" },
           ]}
         />
         <div className="flex items-end col-span-2 sm:col-span-1">
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => update(DEFAULT_FILTERS)}
+            onClick={() => { setTerm(""); update(DEFAULT_FILTERS); }}
             disabled={loading}
-            className="w-full h-[34px]"
+            className="w-full h-[39px]"
           >
             Reset Filters
           </Button>
@@ -339,7 +385,7 @@ export default function JobsPage() {
 
           {/* ── Pagination ─────────────────────────────────────────── */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3 mt-8">
+            <div className="flex items-center justify-between gap-3 mt-5">
               <Button
                 variant="secondary"
                 size="sm"
@@ -365,7 +411,6 @@ export default function JobsPage() {
       )}
 
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
-      </div>
-    </ProtectedRoute>
+    </div>
   );
 }

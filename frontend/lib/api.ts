@@ -197,6 +197,7 @@ export async function getJobs(
   if (params.status) qs.set("status", params.status);
   if (params.source) qs.set("source", params.source);
   if (params.scored !== undefined) qs.set("scored", String(params.scored));
+  if (params.search) qs.set("search", params.search);
 
   const query = qs.toString() ? `?${qs}` : "";
   return apiFetch<PaginatedJobList>(`/api/jobs${query}`);

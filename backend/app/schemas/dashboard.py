@@ -72,6 +72,7 @@ class DashboardStats(BaseModel):
         default=None, description="Average match_score across scored jobs, rounded to 1dp."
     )
     best_match_score: int | None = None
+    stage_counts: dict[str, int] = Field(default_factory=dict)
     applications_submitted: int = Field(
         ..., ge=0, description="Count of jobs with status == 'applied'."
     )

@@ -1,0 +1,162 @@
+<div id="jh-studio">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap');
+#jh-studio{font:14px 'DM Sans',Arial,sans-serif;container-type:inline-size;--rose:#912349;--pink:#ff9db8}
+#jh-studio *{box-sizing:border-box}
+#jh-studio button,#jh-studio select,#jh-studio input{font:inherit;color:inherit;background:none;border:none;margin:0;padding:0}
+#jh-studio button,#jh-studio select{cursor:pointer}
+#jh-studio button:hover{filter:brightness(1.1);text-decoration:underline}
+#jh-studio :focus-visible{outline:2px solid #499ed8;outline-offset:2px}
+#jh-studio .bar,#jh-studio .flex,#jh-studio .brand,#jh-studio .tabs,#jh-studio .row,#jh-studio .label{display:flex;align-items:center;gap:8px}
+#jh-studio .bar{justify-content:space-between;margin:2px 0 14px;flex-wrap:wrap;color:var(--foreground,#79757d)}
+#jh-studio .tabs{background:color-mix(in srgb,currentColor 9%,transparent);padding:4px;border-radius:11px;gap:3px}
+#jh-studio .tabs button{padding:7px 15px;border-radius:8px;font-weight:600;font-size:13px}
+#jh-studio .tabs [aria-pressed=true]{background:var(--foreground,#403740);color:var(--background,#fff)}
+#jh-studio .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#jh-studio .solo{grid-template-columns:1fr}
+#jh-studio .app{--paper:#f7f5f2;--panel:#fff;--ink:#251e25;--muted:#716871;--line:#e6e0de;--accent:var(--rose);--inv:#fff;--mint:#08705a;--amber:#924909;--sky:#f7d2ba;--sun:#fff4cf;--ridge:#d78d86;--mid:#af5162;--near:#702743;--tree:#481b35;--tint:#f6e6ec;--shadow:#53283a07;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:18px;overflow:hidden;container-type:inline-size;font-size:13px;min-width:0}
+#jh-studio .night{--paper:#121116;--panel:#1e1c23;--ink:#faf4ef;--muted:#beb6c3;--line:#35313b;--accent:var(--pink);--inv:#301021;--mint:#74e1bf;--amber:#ffbf73;--sky:#43304e;--sun:#ffe5bb;--ridge:#9e6884;--mid:#704560;--near:#442a49;--tree:#231c34;--tint:#3b2532;--shadow:#0002;color-scheme:dark}
+#jh-studio .app header{display:flex;align-items:center;justify-content:space-between;padding:15px 4%;background:var(--panel);border-bottom:1px solid var(--line);gap:10px}
+#jh-studio .brand{font-size:17px;letter-spacing:-.8px;font-weight:800;gap:6px;white-space:nowrap}
+#jh-studio .brand svg{width:29px;height:29px;color:var(--accent)}
+#jh-studio .app nav{display:flex;gap:14px;align-items:center;font-weight:600;color:var(--muted);font-size:12px}
+#jh-studio .app nav button{position:relative}
+#jh-studio .app nav [aria-current=page]{color:var(--accent)}
+#jh-studio .app nav [aria-current=page]:after{content:'';position:absolute;left:0;right:0;bottom:-21px;height:3px;background:var(--accent);border-radius:4px}
+#jh-studio .avatar{background:var(--tint);color:var(--accent);border-radius:50%;width:31px;height:31px;display:grid;place-items:center;font-weight:700;font-size:12px}
+#jh-studio main{padding:4.2%}
+#jh-studio .hero{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--curve);padding:22px 18px;background:linear-gradient(110deg,#ffeada,var(--sky));color:#41172c}
+#jh-studio .night .hero{background:linear-gradient(110deg,#382535,var(--sky));color:var(--ink)}
+#jh-studio .scene{position:absolute;right:0;bottom:0;height:100%;width:63%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 38%)}
+#jh-studio .app h1,#jh-studio .app h2,#jh-studio .app p{margin:0}
+#jh-studio .app h1{font:400 clamp(23px,5.9cqw,34px)/1.15 'DM Serif Display',Georgia,serif;letter-spacing:-.8px}
+#jh-studio .app h2{font-size:16px;letter-spacing:-.5px;font-weight:700}
+#jh-studio .hero p{margin:6px 0 16px;font-size:12px}
+#jh-studio .app .cta{background:var(--accent);color:var(--inv);border-radius:9px;padding:10px 14px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:7px}
+#jh-studio .app small,#jh-studio .sub{font-size:11.5px;line-height:1.5;color:var(--muted)}
+#jh-studio .spread{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#jh-studio .health{margin:13px 0 17px;flex-wrap:wrap}
+#jh-studio .health span{display:flex;align-items:center;gap:4px}
+#jh-studio .app .good{color:var(--mint)}
+#jh-studio .app .bad{color:var(--amber)}
+#jh-studio .warn{color:var(--amber);background:color-mix(in srgb,var(--amber) 9%,var(--panel));padding:12px;border-radius:10px;margin-bottom:14px;font-size:12px}
+#jh-studio .panel{background:var(--panel);border-radius:var(--curve);border:1px solid var(--line);box-shadow:0 3px 9px var(--shadow);overflow:hidden}
+#jh-studio .stages{display:grid;grid-template-columns:repeat(4,1fr);padding:15px 0}
+#jh-studio .stages button{display:grid;gap:5px;text-align:left;padding-left:14%;border-right:1px solid var(--line)}
+#jh-studio .stages button:last-child{border:0}
+#jh-studio .stages strong{font-size:24px;letter-spacing:-1px;line-height:1.1}
+#jh-studio .app .label{gap:5px;color:var(--muted);font-size:11.5px;font-weight:500}
+#jh-studio .section{margin:22px 0 11px}
+#jh-studio .link{font-size:12px;font-weight:700;color:var(--accent)}
+#jh-studio .row{padding:var(--space) 13px;gap:11px;border-bottom:1px solid var(--line)}
+#jh-studio .row:last-child{border:0}
+#jh-studio .row:hover{background:color-mix(in srgb,var(--tint) 42%,var(--panel))}
+#jh-studio .app .role{text-align:left;flex:1;min-width:0;font-size:13px;font-weight:700;line-height:1.35;letter-spacing:-.15px}
+#jh-studio .role small{display:block;font-weight:400;letter-spacing:0;margin-top:3px}
+#jh-studio .logo{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;flex:none}
+#jh-studio .ring{border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--tone) var(--score),var(--line) 0);width:42px;height:42px;flex:none}
+#jh-studio .ring b{display:grid;place-items:center;background:var(--panel);border-radius:50%;width:36px;height:36px;color:var(--tone);font-size:12px}
+#jh-studio .save{color:var(--muted);display:grid;place-items:center;width:28px;height:34px}
+#jh-studio .save[aria-pressed=true]{color:var(--accent)}
+#jh-studio .foot{margin-top:15px;padding:13px 14px;background:var(--tint);border-radius:var(--curve);font-size:12px;gap:10px}
+#jh-studio .filters{flex-wrap:wrap;margin:15px 0}
+#jh-studio .filters select,#jh-studio .search{border:1px solid var(--line);background:var(--panel);border-radius:9px;font-size:12px;padding:9px;color:var(--ink)}
+#jh-studio .search{margin-top:16px;color:var(--muted)}
+#jh-studio .search input{width:100%;color:var(--ink)}
+#jh-studio .app .chip{font-size:11px;padding:4px 7px;border-radius:6px;background:var(--tint);color:var(--accent);font-weight:600;display:inline-block;margin:6px 5px 0 0}
+#jh-studio .detail{padding:18px;border-bottom:1px solid var(--line);background:var(--paper);line-height:1.55}
+#jh-studio .pager{margin-top:12px;font-size:12px}
+#jh-studio .pager button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel)}
+#jh-studio button:disabled{opacity:.45;cursor:default}
+@container(max-width:420px){#jh-studio .app header{flex-wrap:wrap}#jh-studio .app nav{order:3;width:100%;justify-content:space-around;padding-top:6px}#jh-studio .app nav [aria-current=page]:after{bottom:-15px}#jh-studio .row{padding-inline:9px;gap:6px}#jh-studio .stages button{padding-left:6%}#jh-studio .stages svg{display:none}#jh-studio .scene{width:51%}#jh-studio .hero{padding:16px 10px}#jh-studio .hero p{max-width:62%}#jh-studio .hero h1{max-width:68%}}
+@container(max-width:680px){#jh-studio .pair:not(.solo){grid-template-columns:repeat(2,94%);overflow-x:auto;scroll-snap-type:x mandatory}#jh-studio .app{scroll-snap-align:start}}
+</style>
+<div class="bar">
+ <div class="tabs" aria-label="Preview page"><button data-page="Dashboard" aria-pressed="true">Dashboard</button><button data-page="Jobs" aria-pressed="false">Jobs</button></div>
+ <div class="tabs" aria-label="Appearance"><button data-mode="Both" aria-pressed="true">Both</button><button data-mode="Light" aria-pressed="false">Light</button><button data-mode="Dark" aria-pressed="false">Dark</button></div>
+</div>
+<div class="pair"><section class="app" aria-label="Light mode"></section><section class="app night" aria-label="Dark mode"></section></div>
+<script>
+(()=>{
+const root=document.getElementById('jh-studio'), pair=root.querySelector('.pair'), panels=[...pair.children];
+const ui={radius:16,space:13,warning:false};
+const roles=['Backend Engineer','Frontend Developer','Product Engineer','Full Stack Engineer','Platform Engineer','Software Engineering Intern','Mobile Developer','Data Engineer','Product Designer','Backend Intern','Cloud Engineer','Developer Advocate','AI Engineer','React Developer','DevOps Engineer','Web Developer','Design Engineer','Machine Learning Intern','iOS Developer','Engineering Intern','API Engineer','Android Developer','QA Engineer','Systems Engineer','Product Intern','Developer Tools Engineer','Python Developer','Infrastructure Engineer'];
+const brands=['Linear','Stripe','Notion','Vercel','Figma','Supabase','Raycast','Framer'];
+const jobs=roles.map((role,i)=>({role,id:i,company:brands[i%8],score:i<21?96-i*2:null,stage:i<12?'Saved':i<18?'Applied':i<20?'Interview':i===20?'Offer':'Untracked',place:['Remote','Bengaluru','San Francisco','Remote','London'][i%5],source:i%4===3?'RemoteOK':'YC Jobs'}));
+let page='Dashboard',mode='Both',stage='All stages',query='',start=0,expanded=-1,order='Best match',saved=new Set(jobs.slice(0,12).map(j=>j.id)),sync=false;
+const paths={
+ bookmark:'M6 21V5Q6 3 8 3H16Q18 3 18 5V21L12 17Z',
+ send:'M3 10L21 3L14 21L11 13L3 10ZM11 13L21 3',
+ 'messages-square':'M3 4H17V14H9L5 18V14H3ZM20 9H22V20H19V23L15 20H10V18',
+ trophy:'M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V21M7 21H17',
+ 'refresh-cw':'M20 10A8 8 0 0 0 6 6L3 9M3 4V9H8M4 14A8 8 0 0 0 18 18L21 15M21 20V15H16',
+ clock:'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 6V12L16 14',
+ 'circle-check':'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8 12L11 15L16 9',
+ 'triangle-alert':'M12 3L22 21H2ZM12 10V14M12 17V17.4',
+ sparkles:'M10 3Q11 12 19 13Q11 14 10 23Q9 14 1 13Q9 12 10 3ZM19 2V8M16 5H22',
+ search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10ZM15 15L21 21'
+};
+const icon=(name,size=15)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
+function scene(dark){
+ const trees=Array.from({length:32},(_,i)=>{let x=i*10,y=145-Math.pow(i/31,2)*48,h=13+(i*37%23);return `<path fill="var(--tree)" transform="translate(${x} ${y}) scale(${h/32})" d="M0 -32L-5 -19H-3L-8 -10H-5L-11 0H-2V20H2V0H11L5 -10H8L3 -19H5Z"/>`}).join('');
+ return `<svg class="scene" viewBox="0 0 310 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+ <circle cx="215" cy="55" r="46" fill="var(--sun)" opacity=".14"/><circle cx="215" cy="55" r="33" fill="var(--sun)"/>
+ ${dark?'<circle cx="228" cy="44" r="29" fill="var(--sky)"/>'+Array.from({length:29},(_,i)=>`<circle cx="${i*61%307}" cy="${i*43%67}" r="${i%3?0.8:1.4}" fill="var(--sun)"/>`).join(''):'<path fill="none" stroke="var(--near)" stroke-width="1.5" d="M131 41q5 -2 8 3q2 -5 8 -5 M153 31q4 -1 6 2q2 -4 6 -4 M103 57q5 -1 8 3q2 -5 8 -5"/>'}
+ <path fill="var(--ridge)" d="M0 124L72 92L94 95L140 60L153 69L167 64L192 82L218 72L233 82L275 51L310 78V150H0Z"/>
+ <path fill="var(--mid)" d="M0 103Q66 85 135 109L175 94L194 97L245 73L256 78L310 54V150H0Z"/>
+ <path fill="var(--near)" d="M0 120Q130 127 173 111T310 82V150H0Z"/>
+ <path fill="var(--tree)" d="M0 149Q153 130 223 117L310 87V150H0Z"/>${trees}</svg>`
+}
+const marks=['<circle cx="16" cy="16" r="12"/><path stroke="#665cf0" stroke-width="2" d="M2 12L20 30M2 17L15 30M2 22L10 30"/>','<text x="8" y="25" font-size="28" font-weight="bold">s</text>','<text x="5" y="24" font-family="Georgia" font-size="24" font-weight="bold">N</text>','<path d="M16 5L29 26H3Z"/>','<circle cx="12" cy="8" r="5" fill="#ff6851"/><circle cx="21" cy="8" r="5" fill="#ff968b"/><circle cx="12" cy="17" r="5" fill="#ac62f6"/><circle cx="21" cy="17" r="5" fill="#29bafa"/><circle cx="12" cy="26" r="5" fill="#29cc91"/>','<path fill="#48dc9d" d="M18 2L3 19H15L14 30L29 13H17Z"/>','<path d="M5 12L12 5H22L5 22ZM10 26L26 10V21L21 26Z"/>','<path d="M6 3H26V13ZM6 13H26V23H16V30L6 21Z"/>'];
+function row(j,full){
+ const i=j.id%8,marked=saved.has(j.id);
+ return `<div class="row"><span class="logo" style="background:${['#665cf0','#635bff','#fff','#111','#151515','#163b30','#e84747','#186af1'][i]};box-shadow:inset 0 0 0 1px #8883"><svg width="31" height="31" viewBox="0 0 32 32" fill="${i===2?'#141414':'white'}" aria-hidden="true">${marks[i]}</svg></span>
+ <button class="role" data-open="${j.id}" aria-expanded="${expanded===j.id}">${j.role}<small>${j.company} · ${j.place}${full?' · '+j.source:''}</small>${full?'<span class="chip">'+j.stage+'</span>':''}</button>
+ ${j.score?'<span class="ring" aria-label="'+j.score+'% match" style="--tone:var('+(j.score>=80?'--mint':'--amber')+');--score:'+j.score+'%"><b>'+j.score+'%</b></span>':'<small>Unscored</small>'}
+ <button class="save" data-save="${j.id}" aria-pressed="${marked}" aria-label="Bookmark ${j.role} at ${j.company}">${icon('bookmark',17)}</button></div>
+ ${expanded===j.id?`<div class="detail"><b>${j.company} · ${j.role}</b><p>${j.score?'Résumé match: '+j.score+'%. '+(j.id%2?'Your React and TypeScript experience fits this role. Check the testing requirements.':'Your Python and SQL experience fits this role. Check the cloud deployment requirements.'):'Score this role against your résumé to see skill gaps.'}</p><small>${j.source} · ${j.place}</small></div>`:''}`
+}
+const stages=['Saved','Applied','Interview','Offer'];
+function render(){
+ root.style.setProperty('--curve',ui.radius+'px');root.style.setProperty('--space',ui.space+'px');
+ pair.classList.toggle('solo',mode!=='Both');
+ root.querySelectorAll('[data-mode],[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode||b.dataset.page===page)));
+ let rows=jobs.filter(j=>(stage==='All stages'||j.stage===stage)&&[j.role,j.company,j.place].join(' ').toLowerCase().includes(query.toLowerCase()));
+ if(order==='Newest')rows.reverse();
+ panels.forEach((el,k)=>{
+ el.hidden=mode!=='Both'&&mode!==['Light','Dark'][k];
+ el.innerHTML=`<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor"/><path d="M25 6L19 19L6 25L12 12Z" fill="var(--inv)"/><circle cx="15.5" cy="15.5" r="2.6" fill="currentColor"/></svg>Job Hunter</div>
+ <nav>${['Dashboard','Jobs'].map(n=>`<button data-go="${n}" ${page===n?'aria-current="page"':''}>${n}</button>`).join('')}<span>Résumé</span><span>Review</span></nav><span class="avatar">AS</span></header>
+ <main>${page==='Dashboard'?`<div class="hero">${scene(k)}<h1>Hello, Abhijeet.</h1><p>${ui.warning?'RemoteOK synced. YC Jobs needs attention.':'25 new jobs since your last visit.'}</p><button class="cta" data-sync ${sync?'disabled':''}>${icon('refresh-cw',14)} ${sync?'Syncing…':'Sync Jobs'}</button></div>
+ <div class="spread health sub"><span>${icon('clock-3',13)} Synced ${sync?'just now':'12m ago'}</span><div class="flex"><span class="good">${icon('circle-check',13)} RemoteOK</span><span class="${ui.warning?'bad':'good'}">${icon(ui.warning?'triangle-alert':'circle-check',13)} YC Jobs</span></div></div>
+ ${ui.warning?'<div class="warn" role="alert">Partial sync · YC Jobs failed. Its listings may be out of date.</div>':''}
+ <div class="panel stages">${stages.map((s,i)=>`<button data-stage="${s}"><span class="label">${icon(['bookmark','send','messages-square','trophy'][i],13)}${s}</span><strong>${jobs.filter(j=>j.stage===s).length}</strong></button>`).join('')}</div>
+ <div class="spread section"><h2>Top matches</h2><button class="link" data-go="Jobs">View all jobs →</button></div>
+ <div class="panel">${jobs.slice(0,4).map(j=>row(j,false)).join('')}</div>
+ <div class="foot spread"><div class="flex">${icon('sparkles',17)}<b>7 jobs awaiting scores</b></div><button class="link" data-stage="Untracked">Review jobs →</button></div>`:
+ `<div class="spread"><h1>Jobs</h1><small>28 listings · 21 scored</small></div>
+ <label class="search flex">${icon('search',16)}<input placeholder="Search roles, companies or locations" aria-label="Search jobs"></label>
+ <div class="flex filters">${[['stage',['All stages',...stages,'Untracked'],stage],['order',['Best match','Newest'],order]].map(([key,opts,val])=>`<select data-key="${key}" aria-label="${key}">${opts.map(v=>`<option ${v===val?'selected':''}>${v}</option>`).join('')}</select>`).join('')}<small style="margin-left:auto">${rows.length} results</small></div>
+ <div class="panel">${rows.slice(start,start+6).map(j=>row(j,true)).join('')||'<div class="detail">No jobs match this search.</div>'}</div>
+ <div class="spread pager"><button data-step="-6" ${start===0?'disabled':''}>← Previous</button><small>${rows.length?start+1:0}–${Math.min(start+6,rows.length)} of ${rows.length}</small><button data-step="6" ${start+6>=rows.length?'disabled':''}>Next →</button></div>`}</main>`;
+ const field=el.querySelector('input');if(field)field.value=query;
+ el.querySelectorAll('.save[aria-pressed=true] svg').forEach(i=>i.setAttribute('fill','currentColor'));
+ });
+}
+root.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.mode)mode=d.mode;
+ if(d.page||d.go||d.stage){page=d.page||d.go||'Jobs';stage=d.stage||'All stages';start=0;query='';expanded=-1}
+ if(d.open!==undefined)expanded=expanded===+d.open?-1:+d.open;
+ if(d.save!==undefined){let i=+d.save;saved.has(i)?saved.delete(i):saved.add(i)}
+ if(d.step){start+=Number(d.step);expanded=-1}
+ if(d.sync!==undefined){sync=true;setTimeout(()=>{sync=false;ui.warning=false;render()},1250)}
+ render();
+});
+root.addEventListener('change',e=>{if(e.target.dataset.key==='stage')stage=e.target.value;else if(e.target.dataset.key==='order')order=e.target.value;else return;start=0;expanded=-1;render()});
+root.addEventListener('input',e=>{if(e.target.tagName!=='INPUT')return;const panel=e.target.closest('section'),pos=e.target.selectionStart;query=e.target.value;start=0;expanded=-1;render();const field=panel.querySelector('input');field.focus();field.setSelectionRange(pos,pos)});
+render();
+if(globalThis.Tweak){const t=new Tweak({container:pair,onChange:render});t.addSlider(ui,'radius',{label:'Corner radius',min:0,max:24,unit:'px'});t.addSlider(ui,'space',{label:'Row padding',min:8,max:20,unit:'px'});t.addToggle(ui,'warning',{label:'Partial sync warning'})}
+})()
+</script>

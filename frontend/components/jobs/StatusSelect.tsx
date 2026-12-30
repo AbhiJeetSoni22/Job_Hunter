@@ -85,11 +85,6 @@ export function StatusSelect({
     <select
       value={current}
       disabled={saving}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-      onMouseDown={(e) => e.stopPropagation()}
       onChange={(e) => handleChange(e.target.value as JobStatus)}
       aria-label="Job status"
       style={{
@@ -104,8 +99,7 @@ export function StatusSelect({
         padding: "0.2rem 0.55rem",
         cursor: saving ? "not-allowed" : "pointer",
         opacity: saving ? 0.6 : 1,
-        appearance: "none",
-        WebkitAppearance: "none",
+        appearance: "auto",
         minHeight: "26px",
       }}
       className="transition-colors hover:brightness-110"
@@ -115,8 +109,8 @@ export function StatusSelect({
           key={s}
           value={s}
           style={{
-            background: "#181818",
-            color: "#F5F1E8",
+            background: "var(--color-surface)",
+            color: "var(--color-text)",
           }}
         >
           {CONFIG[s].label}

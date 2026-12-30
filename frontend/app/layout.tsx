@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@/styles/globals.css";
+import "@/styles/workspace.css";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import { Navbar } from "@/components/layout/Navbar";
@@ -68,6 +69,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className="dark">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try {
+          document.documentElement.dataset.workspaceTheme = localStorage.getItem('jh-theme') === 'dark'
+            || (!localStorage.getItem('jh-theme') && matchMedia('(prefers-color-scheme: dark)').matches)
+            ? 'dark' : 'light';
+        } catch {}` }} />
+      </head>
       <body className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] antialiased">
         <AuthProvider>
           <div className="min-h-screen flex flex-col">

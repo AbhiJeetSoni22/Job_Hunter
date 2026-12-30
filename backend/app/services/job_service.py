@@ -70,6 +70,7 @@ class JobService:
         scored: bool | None = None,
         current_resume_uploaded_at: datetime | None = None,
         include_expired: bool = False,
+        search: str | None = None,
     ) -> PaginatedJobList:
         if sort_by not in VALID_SORT_COLUMNS:
             raise ValueError(
@@ -89,6 +90,13 @@ class JobService:
 
         if not include_expired:
             query = query.where(Job.expired_at.is_(None))
+        if search and search.strip():
+            term = search.strip()
+            query = query.where(or_(
+                Job.title.icontains(term, autoescape=True),
+                Job.company.icontains(term, autoescape=True),
+                Job.location.icontains(term, autoescape=True),
+            ))
         if status is not None:
             query = query.where(func.coalesce(UserJob.status, "saved") == status)
         if source is not None:

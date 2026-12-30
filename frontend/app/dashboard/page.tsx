@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { Horizon } from "@/components/layout/Horizon";
 import { Button } from "@/components/ui/Button";
 import { ToastContainer, useToast } from "@/components/ui/Toast";
 import { TopMatches } from "@/components/dashboard/TopMatches";
@@ -22,15 +22,24 @@ import {
 } from "@/lib/api";
 import { TaskPoller } from "@/lib/taskPoller";
 import { syncWarning } from "@/lib/syncWarning";
-import type { DashboardStats, JobStatus, TopMatchItem } from "@/lib/types";
+import type { ScraperRun, DashboardStats, JobStatus, TopMatchItem } from "@/lib/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 interface DashStats {
   hasResume: boolean | null;
+  sources: ScraperRun[];
   lastSync: string | null;
   warning: string | null;
 }
+
+const stageIcons = {
+  saved: "M6 21V5Q6 3 8 3H16Q18 3 18 5V21L12 17Z",
+  applied: "M3 10L21 3L14 21L11 13L3 10ZM11 13L21 3",
+  interview: "M3 4H17V14H9L5 18V14H3ZM20 9H22V20H19V23L15 20H10V18",
+  offer: "M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V21M7 21H17",
+  rejected: "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9 9L15 15M15 9L9 15",
+};
 
 const SCORING_POLL_INTERVAL_MS = 2_000;
 const SCORING_POLL_TIMEOUT_MS = 90_000;
@@ -64,15 +73,13 @@ async function fetchStats(): Promise<DashStats> {
 
   const hasResume =
     resumeResult.status === "fulfilled" ? resumeResult.value !== null : null;
-  const lastSync =
-    scraperResult.status === "fulfilled"
-      ? (scraperResult.value[0]?.completed_at ?? null)
-      : null;
+  const sources = scraperResult.status === "fulfilled" ? scraperResult.value : [];
+  const lastSync = sources.map(run => run.completed_at).filter(Boolean).sort().at(-1) ?? null;
 
   const warning = scraperResult.status === "fulfilled"
     ? syncWarning(scraperResult.value)
     : null;
-  return { hasResume, lastSync, warning };
+  return { hasResume, lastSync, warning, sources };
 }
 
 // ── Page Component ─────────────────────────────────────────────────────────────
@@ -83,6 +90,7 @@ export default function DashboardPage() {
 
   const [stats, setStats] = useState<DashStats>({
     hasResume: null,
+    sources: [],
     lastSync: null,
     warning: null,
   });
@@ -348,8 +356,16 @@ export default function DashboardPage() {
   const handleStatusChanged = useCallback((jobId: string, newStatus: JobStatus) => {
     setDashStats((prev) => {
       if (!prev) return prev;
+      const old = prev.top_matches.find(item => item.id === jobId)?.status;
+      const counts = { ...prev.stage_counts };
+      if (old && old !== newStatus) {
+        if (counts[old] != null) counts[old]--;
+        if (counts[newStatus] != null) counts[newStatus]++;
+      }
       return {
         ...prev,
+        stage_counts: counts,
+        applications_submitted: counts.applied ?? prev.applications_submitted,
         top_matches: prev.top_matches.map((item) =>
           item.id === jobId ? { ...item, status: newStatus } : item,
         ),
@@ -381,53 +397,47 @@ export default function DashboardPage() {
 
   // Contextual personalized greeting
   const greetingName = user?.name ? user.name.split(" ")[0] : user?.email ? user.email.split("@")[0] : "there";
-  const greeting = `${getTimeOfDayGreeting()}, ${greetingName}`;
+  const greeting = `${getTimeOfDayGreeting()}, ${greetingName}.`;
 
   return (
     <ProtectedRoute>
-      <div className="flex flex-col gap-6 sm:gap-8 pb-12">
-        {/* ── 1. Contextual Header ───────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1 sm:pt-2">
-        <div>
-          <h1
-            className="text-2xl sm:text-3xl font-extrabold tracking-tight"
-            style={{ color: "var(--color-text)" }}
-          >
-            {greeting}
-          </h1>
-          <p
-            className="text-xs sm:text-sm mt-1"
-            style={{ color: "var(--color-subtle)" }}
-          >
-            Here are the technical opportunities worth looking at today.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-          <Button
-            onClick={handleSync}
-            loading={syncing || !!scoring}
-            disabled={syncing || !!scoring}
-            size="md"
-            className="font-semibold gap-2"
-          >
-            {syncing
-              ? syncStatus
-              : scoring
-                ? `Scoring ${scoring.scored + scoring.failed}/${scoring.total}…`
-                : "🔄 Sync Jobs"}
-          </Button>
-
-          <Link href="/jobs">
-            <Button size="md" variant="secondary">
-              Browse All Jobs →
+      <div className="jh-dashboard">
+      <section className="jh-hero">
+        <Horizon />
+        <div className="jh-welcome">
+          <h1>{greeting}</h1>
+          <p>{dashStats ? `${dashStats.total_jobs} active listings · ${dashStats.scored_jobs} scored` : "Your job search dashboard"}</p>
+          <div className="flex flex-wrap gap-3 items-center">
+            <Button
+              onClick={handleSync}
+              loading={syncing || !!scoring}
+              disabled={syncing || !!scoring}
+              size="md"
+              className="jh-primary font-semibold gap-2"
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10A8 8 0 0 0 6 6L3 9M3 4V9H8M4 14A8 8 0 0 0 18 18L21 15M21 20V15H16"/></svg>
+              {syncing
+                ? syncStatus
+                : scoring
+                  ? `Scoring ${scoring.scored + scoring.failed}/${scoring.total}…`
+                  : "Sync Jobs"}
             </Button>
-          </Link>
+
+            <Link href="/jobs" className="text-sm font-semibold hover:underline">Browse all jobs →</Link>
+          </div>
         </div>
+      </section>
+      <div className="jh-health">
+        <span>{stats.lastSync ? `Last sync: ${formatRelative(stats.lastSync)}` : loading ? "Checking sources…" : "No recent sync"}</span>
+        {stats.sources.map(run => (
+          <span key={run.source} className={run.error ? "jh-fail" : "jh-ok"}>
+            {run.error ? "⚠" : "✓"} {run.source === "yc_jobs" ? "YC Jobs" : "RemoteOK"} · {run.error ? "Failed" : `${run.jobs_found} found, ${run.jobs_new} new`}
+          </span>
+        ))}
       </div>
 
       {stats.warning && !syncing && (
-        <div role="alert" className="rounded-xl border p-4 text-sm"
+        <div role="alert" className="jh-warning rounded-xl border p-4 text-sm"
           style={{ color: "var(--color-gold)", borderColor: "currentColor" }}>
           {stats.warning}
         </div>
@@ -449,7 +459,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── 2. Resume / AI Readiness Status Banner ──────────────────── */}
+      {/* Resume / AI Readiness Status Banner ──────────────────── */}
       {!loading && stats.hasResume === false && (
         <div
           className="p-4 sm:p-5 rounded-xl border card-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -460,7 +470,7 @@ export default function DashboardPage() {
         >
           <div className="flex items-start gap-3.5">
             <span className="p-2.5 rounded-lg text-xl flex-shrink-0" style={{ background: "rgba(143, 23, 51, 0.2)" }}>
-              📄
+              ↥
             </span>
             <div>
               <p className="font-bold text-sm sm:text-base" style={{ color: "var(--color-text)" }}>
@@ -504,95 +514,31 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── 3. Discovery & Scoring Key Metrics ──────────────────────── */}
-      <div>
-        <p
-          className="text-xs uppercase tracking-wider font-semibold mb-3"
-          style={{ color: "var(--color-muted)" }}
-        >
-          Overview & Metrics
-        </p>
+      <section className="jh-panel jh-pipeline" aria-label="Application pipeline">
+        {(["saved", "applied", "interview", "offer", "rejected"] as const).map(stage => (
+          <Link key={stage} href={`/jobs?status=${stage}`}>
+            <span><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" strokeWidth="1.8" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
+              <path d={stageIcons[stage]} />
+            </svg>{stage}</span>
+            <strong>{dashStats?.stage_counts?.[stage] ?? (stage === "applied" ? dashStats?.applications_submitted : null) ?? "—"}</strong>
+          </Link>
+        ))}
+      </section>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {loading ? (
-            <>
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-            </>
-          ) : (
-            <>
-              <StatCard
-                label="Total Jobs"
-                value={dashStats ? String(dashStats.total_jobs) : "—"}
-                icon="💼"
-                href="/jobs"
-                sub="RemoteOK + YC"
-              />
-              <StatCard
-                label="Scored Jobs"
-                value={dashStats ? String(dashStats.scored_jobs) : "—"}
-                icon="🧮"
-                href="/jobs?scored=true"
-                sub="Evaluated by Gemini"
-              />
-              <StatCard
-                label="Average Match"
-                value={
-                  !stats.hasResume
-                    ? "—"
-                    : dashStats?.average_match_score != null
-                      ? `${dashStats.average_match_score}%`
-                      : "—"
-                }
-                icon="📊"
-                valueColor={dashStats?.average_match_score && dashStats.average_match_score >= 70 ? "var(--color-green)" : undefined}
-                sub={!stats.hasResume ? "Upload Resume" : "Overall candidate fit"}
-              />
-              <StatCard
-                label="Top Match"
-                value={
-                  !stats.hasResume
-                    ? "—"
-                    : dashStats?.best_match_score != null
-                      ? `${dashStats.best_match_score}%`
-                      : "—"
-                }
-                icon="🏆"
-                valueColor="var(--color-green)"
-                href={
-                  !stats.hasResume
-                    ? "/resume"
-                    : dashStats?.top_matches[0]?.id
-                      ? `/jobs/${dashStats.top_matches[0].id}`
-                      : undefined
-                }
-                sub={
-                  !stats.hasResume
-                    ? "Upload Resume"
-                    : (dashStats?.top_matches[0]?.company ?? "Highest relevance")
-                }
-              />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* ── 4. Search & Quick Filters for Dashboard ─────────────────── */}
+      {/* Search & Quick Filters for Dashboard ─────────────────── */}
       {dashStats && dashStats.top_matches.length > 0 && (
         <div
-          className="p-3 sm:p-4 rounded-xl border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
+          className="jh-tools p-3 sm:p-4 rounded-xl border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
           style={{ background: "var(--color-surface)", borderColor: "var(--color-border)" }}
         >
           {/* Search Input */}
           <div className="relative flex-1">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style={{ color: "var(--color-muted)" }}>
-              🔍
+              ⌕
             </span>
             <input
               type="text"
-              placeholder="Search recommendations by title or company…"
+              aria-label="Search top matches" placeholder="Search top matches…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs"
@@ -658,9 +604,9 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── 5. Recommended Jobs (Centerpiece) + Match Quality ───────── */}
+      {/* Recommended Jobs (Centerpiece) + Match Quality ───────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-8 min-w-0">
           <TopMatches
             matches={filteredMatches}
             loading={loading}
@@ -670,7 +616,7 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 min-w-0">
           <MatchQualityBreakdown
             breakdown={dashStats?.quality_breakdown ?? null}
             loading={loading}
@@ -679,63 +625,82 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* ── 6. Application Pipeline Summary ────────────────────────── */}
+      {/* Discovery & Scoring Key Metrics ──────────────────────── */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <p
-            className="text-xs uppercase tracking-wider font-semibold"
-            style={{ color: "var(--color-muted)" }}
-          >
-            Application Pipeline
-          </p>
-          <Link href="/jobs" className="text-xs font-medium hover:underline" style={{ color: "var(--color-gold)" }}>
-            View in Catalog →
-          </Link>
-        </div>
+        <p
+          className="text-xs uppercase tracking-wider font-semibold mb-3"
+          style={{ color: "var(--color-muted)" }}
+        >
+          Overview & Metrics
+        </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: "Saved", count: "—", status: "saved", desc: "Bookmarked to review", href: "/jobs?status=saved" },
-            { label: "Applied", count: dashStats ? String(dashStats.applications_submitted) : "—", status: "applied", desc: "Submitted to employer", href: "/jobs?status=applied" },
-            { label: "Interview", count: "—", status: "interview", desc: "Active conversations", href: "/jobs?status=interview" },
-            { label: "Offer", count: "—", status: "offer", desc: "Offers received", href: "/jobs?status=offer" },
-          ].map((col) => (
-            <Link key={col.label} href={col.href} className="block transition-transform hover:-translate-y-0.5">
-              <div
-                className="p-3.5 sm:p-4 rounded-xl border card-interactive"
-                style={{ background: "var(--color-surface)", borderColor: "var(--color-border)" }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold" style={{ color: "var(--color-text)" }}>
-                    {col.label}
-                  </span>
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{
-                      background:
-                        col.status === "offer"
-                          ? "var(--color-green)"
-                          : col.status === "interview"
-                            ? "var(--color-gold)"
-                            : col.status === "applied"
-                              ? "var(--color-sky)"
-                              : "var(--color-muted)",
-                    }}
-                  />
-                </div>
-                <p className="text-lg sm:text-xl font-extrabold mt-1" style={{ color: "var(--color-text)" }}>
-                  {col.count}
-                </p>
-                <p className="text-[0.6875rem] mt-0.5 truncate" style={{ color: "var(--color-subtle)" }}>
-                  {col.desc}
-                </p>
-              </div>
-            </Link>
-          ))}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {loading ? (
+            <>
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+            </>
+          ) : (
+            <>
+              <StatCard
+                label="Total Jobs"
+                value={dashStats ? String(dashStats.total_jobs) : "—"}
+                icon="◫"
+                href="/jobs"
+                sub="RemoteOK + YC"
+              />
+              <StatCard
+                label="Scored Jobs"
+                value={dashStats ? String(dashStats.scored_jobs) : "—"}
+                icon="✓"
+                href="/jobs?scored=true"
+                sub="Evaluated by Gemini"
+              />
+              <StatCard
+                label="Average Match"
+                value={
+                  !stats.hasResume
+                    ? "—"
+                    : dashStats?.average_match_score != null
+                      ? `${dashStats.average_match_score}%`
+                      : "—"
+                }
+                icon="◎"
+                valueColor={dashStats?.average_match_score && dashStats.average_match_score >= 70 ? "var(--color-green)" : undefined}
+                sub={!stats.hasResume ? "Upload Resume" : "Overall candidate fit"}
+              />
+              <StatCard
+                label="Top Match"
+                value={
+                  !stats.hasResume
+                    ? "—"
+                    : dashStats?.best_match_score != null
+                      ? `${dashStats.best_match_score}%`
+                      : "—"
+                }
+                icon="✦"
+                valueColor="var(--color-green)"
+                href={
+                  !stats.hasResume
+                    ? "/resume"
+                    : dashStats?.top_matches[0]?.id
+                      ? `/jobs/${dashStats.top_matches[0].id}`
+                      : undefined
+                }
+                sub={
+                  !stats.hasResume
+                    ? "Upload Resume"
+                    : (dashStats?.top_matches[0]?.company ?? "Highest relevance")
+                }
+              />
+            </>
+          )}
         </div>
       </div>
 
-      {/* ── 7. Quick Actions ────────────────────────────────────────── */}
+      {/* Quick Actions ────────────────────────────────────────── */}
       <div>
         <p
           className="text-xs uppercase tracking-wider font-semibold mb-3"
@@ -746,19 +711,19 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <QuickAction
             href="/jobs"
-            icon="🔍"
+            icon="⌕"
             label="Browse All Jobs"
             desc="Filter by source, scored status, and keyword"
           />
           <QuickAction
             href="/resume"
-            icon="📎"
+            icon="↥"
             label="Manage Resume & Skills"
             desc="Update profile for fresh AI match scores"
           />
           <QuickAction
             href="/resume-review"
-            icon="📝"
+            icon="✎"
             label="Resume Gap Analyzer"
             desc="Deep-dive analysis against any job description"
           />

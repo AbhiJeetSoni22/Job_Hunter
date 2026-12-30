@@ -121,6 +121,9 @@ class TestDashboardMetrics:
 
         stats = dashboard_service.get_stats()
         assert stats.applications_submitted == 2
+        assert stats.stage_counts == {
+            "saved": 1, "applied": 2, "interview": 0, "offer": 0, "rejected": 0,
+        }
 
 
 # ---------------------------------------------------------------------------

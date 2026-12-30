@@ -96,6 +96,7 @@ def list_jobs(
     status: str | None = Query(default=None),
     source: str | None = Query(default=None),
     scored: bool | None = Query(default=None),
+    search: str | None = Query(default=None, max_length=150),
     include_expired: bool = Query(
         default=False,
         description="Include expired jobs in results. Defaults to False.",
@@ -113,6 +114,7 @@ def list_jobs(
             status=status,
             source=source,
             scored=scored,
+            search=search,
             current_resume_uploaded_at=current_resume_uploaded_at,
             include_expired=include_expired,
         )

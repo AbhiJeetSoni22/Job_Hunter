@@ -48,6 +48,11 @@ class DashboardService:
         aggregates = self.db.execute(
             select(
                 func.count(Job.id).label("total_jobs"),
+                # As in list_jobs, an untouched listing defaults to saved.
+                *(
+                    func.count(case((func.coalesce(UserJob.status, "saved") == stage, 1))).label(stage)
+                    for stage in ("saved", "interview", "offer", "rejected")
+                ),
                 func.count(UserJob.match_score).label("scored_jobs"),
                 func.avg(UserJob.match_score).label("average_match_score"),
                 func.max(UserJob.match_score).label("best_match_score"),
@@ -82,6 +87,13 @@ class DashboardService:
 
         return DashboardStats(
             total_jobs=aggregates.total_jobs or 0,
+            stage_counts={
+                "saved": aggregates.saved,
+                "applied": aggregates.applications_submitted,
+                "interview": aggregates.interview,
+                "offer": aggregates.offer,
+                "rejected": aggregates.rejected,
+            },
             scored_jobs=aggregates.scored_jobs or 0,
             average_match_score=average,
             best_match_score=aggregates.best_match_score,

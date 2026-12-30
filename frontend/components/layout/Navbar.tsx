@@ -16,6 +16,22 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const workspace = pathname === "/dashboard" || pathname === "/jobs";
+  const [night, setNight] = useState(false);
+  useEffect(() => {
+    setNight(document.documentElement.dataset.workspaceTheme === "dark");
+  }, []);
+
+  function toggleTheme() {
+    const next = document.documentElement.dataset.workspaceTheme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.workspaceTheme = next;
+    setNight(next === "dark");
+    try {
+      localStorage.setItem("jh-theme", next);
+    } catch {
+      // Private browsing may allow only an in-memory preference.
+    }
+  }
 
   // Scroll detection for glassmorphism
   useEffect(() => {
@@ -46,6 +62,7 @@ export function Navbar() {
 
   return (
     <header
+      data-workspace={workspace || undefined}
       style={{
         background: scrolled ? undefined : "var(--color-surface)",
         borderBottom: scrolled ? undefined : "1px solid var(--color-border)",
@@ -69,13 +86,28 @@ export function Navbar() {
               boxShadow: "0 0 10px rgba(143, 23, 51, 0.4)",
             }}
           >
-            AI
+            {workspace ? (
+              <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+                <circle cx="16" cy="16" r="15" fill="var(--jh-rose)" />
+                <path d="M25 6L19 19L6 25L12 12Z" fill="var(--color-surface)" />
+                <circle cx="15.5" cy="15.5" r="2.6" fill="var(--jh-rose)" />
+              </svg>
+            ) : "AI"}
           </span>
           <span className="text-sm sm:text-base font-bold tracking-tight">
-            Internship Hunter
+            {workspace ? "Job Hunter" : "Internship Hunter"}
           </span>
         </Link>
 
+        {workspace && (
+          <button type="button" onClick={toggleTheme} className="jh-theme cursor-pointer"
+            aria-label={night ? "Switch to light mode" : "Switch to dark mode"}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              {night ? <><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></> :
+                <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>}
+            </svg>
+          </button>
+        )}
         {/* Desktop Navigation Links */}
         <div className="hidden md:flex items-center">
           <ul className="flex items-center gap-1">
@@ -85,6 +117,7 @@ export function Navbar() {
                 <li key={href}>
                   <Link
                     href={href}
+                    aria-current={isActive ? "page" : undefined}
                     className="px-3 py-1.5 rounded-md text-sm transition-colors"
                     style={{
                       color: isActive ? "var(--color-text)" : "var(--color-subtle)",

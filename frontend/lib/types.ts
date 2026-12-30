@@ -92,6 +92,7 @@ export interface PaginatedJobList {
 }
 
 export interface JobListParams {
+  search?: string;
   page?: number;
   page_size?: number;
   sort_by?: SortBy;
@@ -144,6 +145,7 @@ export interface MatchQualityBreakdown {
 }
 
 export interface DashboardStats {
+  stage_counts?: Partial<Record<JobStatus, number>>;
   total_jobs: number;
   scored_jobs: number;
   average_match_score: number | null;

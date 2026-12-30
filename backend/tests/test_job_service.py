@@ -31,6 +31,14 @@ pytestmark = needs_db
 # ---------------------------------------------------------------------------
 
 class TestListJobs:
+    def test_search_before_pagination(self, job_service, sample_job, scored_job):
+        result = job_service.list_jobs(search="  aCmE  ", page_size=1)
+        assert result.total == 1
+        assert result.jobs[0].id == sample_job.id
+        assert job_service.list_jobs(search="Engineer", page_size=1).total == 2
+        assert job_service.list_jobs(search="%", page_size=1).total == 0
+        assert job_service.list_jobs(search="Acme", scored=True).total == 0
+
 
     def test_returns_paginated_job_list(self, job_service, sample_job):
         result = job_service.list_jobs()

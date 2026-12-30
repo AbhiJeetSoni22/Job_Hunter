@@ -1,0 +1,199 @@
+/* Scope the two palettes to the redesigned catalog and dashboard. */
+html:has(header[data-workspace]) {
+  color-scheme: light;
+  --color-bg: #f7f5f2;
+  --color-bg-subtle: #f2efee;
+  --color-surface: #fff;
+  --color-surface-hover: #f7f1f3;
+  --color-surface-elevated: #fff;
+  --color-text: #251e25;
+  --color-subtle: #655d68;
+  --color-muted: #706570;
+  --color-border: #e5dfe0;
+  --color-border-subtle: #eee8e8;
+  --color-border-hover: #b99aa4;
+  --jh-rose: #912349;
+  --jh-button-text: #fff;
+  --color-sky: #11689f;
+  --color-green: #08705a;
+  --color-amber: #895000;
+  --color-red: #b12d42;
+  --sky: #f7d2ba;
+  --dawn: #ffeada;
+  --sun: #fff4cf;
+  --ridge: #d78d86;
+  --mid: #af5162;
+  --near: #702743;
+  --tree: #481b35;
+  --headline: #41172c;
+  --color-accent: var(--jh-rose);
+  --color-gold: var(--jh-rose);
+  --color-gold-subtle: color-mix(in srgb, var(--jh-rose) 9%, var(--color-surface));
+  --color-accent-subtle: var(--color-gold-subtle);
+  --color-accent-border: color-mix(in srgb, var(--jh-rose) 24%, var(--color-surface));
+  --color-gold-border: var(--color-accent-border);
+}
+html[data-workspace-theme="dark"]:has(header[data-workspace]) {
+  color-scheme: dark;
+  --color-bg: #121116;
+  --color-bg-subtle: #19171e;
+  --color-surface: #1e1c23;
+  --color-surface-hover: #2a252f;
+  --color-surface-elevated: #29262e;
+  --color-text: #faf4ef;
+  --color-subtle: #c5bdc9;
+  --color-muted: #ada5b5;
+  --color-border: #38343f;
+  --color-border-subtle: #302d36;
+  --color-border-hover: #725566;
+  --jh-rose: #ff9db8;
+  --jh-button-text: #301021;
+  --color-sky: #88cdff;
+  --color-green: #74e1bf;
+  --color-amber: #ffc47d;
+  --color-red: #ff979f;
+  --sky: #43304e;
+  --dawn: #382535;
+  --sun: #ffe5bb;
+  --ridge: #9e6884;
+  --mid: #704560;
+  --near: #442a49;
+  --tree: #231c34;
+  --headline: var(--color-text);
+}
+
+html:has(header[data-workspace]) body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+header[data-workspace].nav-glass {
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent) !important;
+  border-color: var(--color-border) !important;
+}
+header[data-workspace] nav > div.hidden {flex:1;justify-content:space-between;}
+header[data-workspace] nav { height: 68px; gap: 16px; }
+header[data-workspace] nav > a > span:first-child {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  width: 32px;
+  height: 32px;
+}
+header[data-workspace] nav > a > span:last-child {font-size: 19px; letter-spacing: -.8px;}
+header[data-workspace] nav a[aria-current] {
+  background: transparent !important;
+  color: var(--jh-rose) !important;
+  border-color: transparent !important;
+  box-shadow: 0 3px var(--jh-rose);
+  border-radius: 0;
+}
+.jh-theme {
+  order: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+@media(max-width:767px) {
+  .jh-theme {order:0;margin-left:auto}
+}
+.jh-theme:hover { color: var(--jh-rose); }
+.jh-dashboard, .jh-jobs { padding-bottom: 40px; }
+.jh-dashboard { display: flex; flex-direction: column; gap: 20px; }
+.jh-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(110deg, var(--dawn), var(--sky));
+  color: var(--headline);
+}
+.jh-scene {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 63%;
+  height: 100%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, black 38%);
+}
+.jh-stars, [data-workspace-theme="dark"] .jh-birds { display: none; }
+[data-workspace-theme="dark"] .jh-stars { display: inline; }
+.jh-welcome { padding: clamp(22px, 3vw, 36px); width: 65%; overflow-wrap: anywhere; }
+.jh-welcome h1, .jh-jobs h1 {
+  font: 500 clamp(30px, 3.4vw, 46px)/1.12 Georgia, serif !important;
+  letter-spacing: -.04em;
+}
+.jh-welcome p { margin: 8px 0 20px; font-size: 15px; }
+.jh-primary, .jh-jobs .btn-fx[title], .jh-dashboard .btn-fx[style*="background: var(--color-accent)"] {
+  background: var(--jh-rose) !important;
+  color: var(--jh-button-text) !important;
+  border-radius: 10px;
+  padding: 11px 18px;
+}
+.jh-health { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 20px; margin: -5px 2px 0; font-size: 13px; color: var(--color-subtle); }
+.jh-health span:first-child { margin-right: auto; }
+.jh-ok { color: var(--color-green); }
+.jh-fail { color: var(--color-amber); }
+.jh-panel, .jh-dashboard .card-elevated, .jh-tools {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 3px 12px #31152505;
+}
+.jh-pipeline { display: grid; grid-template-columns: repeat(5, 1fr); padding: 18px 0; }
+.jh-pipeline a { padding: 0 15%; border-right: 1px solid var(--color-border); }
+.jh-pipeline a:last-child { border: none; }
+.jh-pipeline span { display:flex;align-items:center;gap:7px;margin-bottom:4px;text-transform: capitalize; font-size: 14px; color: var(--color-subtle); }
+.jh-pipeline strong { display: block; font-size: 28px; letter-spacing: -1px; line-height: 1.25; }
+.jh-pipeline a:hover strong,.jh-listing:hover h3 {color:var(--jh-rose)}
+.jh-dashboard h2 {letter-spacing:-.03em;}
+.jh-dashboard .card-elevated {border-color: var(--color-border) !important;}
+.jh-dashboard .divide-y > li {border-color: var(--color-border);}
+.jh-tools button {border-radius: 20px; padding: 7px 12px;}
+.jh-search {display:flex; align-items:center; gap:10px; color:var(--color-muted); border-radius:10px; border:1px solid var(--color-border); padding:10px 13px;}
+.jh-search:focus-within {outline:2px solid var(--jh-rose)}
+.jh-search input {flex:1; width:100%; min-width:0; outline:none; color:var(--color-text); font-size:15px;}
+.jh-filters select {min-height:39px; border-radius:9px !important; text-transform:none; font-weight:500;}
+.jh-filters option {background:var(--color-surface) !important;color:var(--color-text) !important}
+.jh-list { overflow:hidden; }
+.jh-row {display:flex;align-items:center;gap:16px;padding:17px 20px;position:relative;}
+.jh-row + .jh-row {border-top:1px solid var(--color-border);}
+.jh-row:hover {background:var(--color-surface-hover);}
+.jh-listing {display:flex;align-items:center;gap:14px;flex:1;min-width:0;overflow-wrap:anywhere;}
+.jh-listing::after {content:"";position:absolute;inset:0;}
+.jh-monogram {display:grid;place-items:center;flex:none;width:42px;height:42px;color:white;font-weight:700;font-size:16px;border-radius:12px;}
+.jh-listing h3 {font-size:16px;font-weight:700;letter-spacing:-.025em;line-height:1.3;}
+.jh-listing p {font-size:13px;color:var(--color-subtle);margin:3px 0 6px;}
+.jh-tags {display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;font-size:12px;color:var(--color-muted);}
+.jh-tags > span:first-child {font-weight:600; color:var(--jh-rose);}
+.jh-stage {position:relative;z-index:1;}
+.jh-stage select {font-size:12px !important;min-height:34px !important;border-color:var(--color-border) !important;}
+.jh-score {display:grid;place-items:center;min-width:52px;font-size:12px;color:var(--color-muted)}
+.jh-dashboard :focus-visible,.jh-jobs :focus-visible,.jh-theme:focus-visible {outline:2px solid var(--jh-rose);outline-offset:2px}
+.jh-search input:focus-visible {outline:none;}
+@media(max-width:767px) {
+  header[data-workspace] nav {height:58px;gap:10px}
+  .jh-dashboard {gap:14px}
+  .jh-welcome {width:100%;padding:20px 16px 65px}
+  .jh-welcome h1 {font-size:29px}
+  .jh-welcome p {font-size:13px;margin:6px 0 13px}
+  .jh-scene {height:45%;width:75%}
+  .jh-pipeline a {padding:0;text-align:center}
+  .jh-pipeline span {font-size:clamp(10px,2.7vw,13px)}
+  .jh-pipeline span {justify-content:center}
+  .jh-pipeline svg {display:none}
+  .jh-pipeline strong {font-size:20px}
+  .jh-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px}
+  .jh-listing {gap:10px;align-items:flex-start}
+  .jh-monogram {width:32px;height:32px;font-size:13px}
+  .jh-stage {grid-column:1/-1;grid-row:2;padding-left:42px;justify-self:start}
+  .jh-score {grid-column:2;grid-row:1;min-width:0;max-width:80px}
+  .jh-listing h3 {font-size:14px}
+  .jh-tags span {white-space:normal}
+  .jh-jobs h1 {font-size:32px !important}
+}

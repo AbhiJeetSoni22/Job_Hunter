@@ -28,7 +28,7 @@ export function JobList({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="jh-panel jh-list">
       {jobs.map((job) => (
         <JobCard
           key={job.id}
