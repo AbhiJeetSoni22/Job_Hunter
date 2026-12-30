@@ -28,7 +28,9 @@ google-generativeai import note:
 import json
 import logging
 import re
+import threading
 import time
+from dataclasses import replace
 from typing import Any, TypedDict
 
 import google.generativeai as genai
@@ -63,6 +65,57 @@ _RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503})
 
 # Backoff delays in seconds between attempts (3 attempts total)
 _BACKOFF_SECONDS: tuple[float, ...] = (1.0, 2.0, 4.0)
+
+# The scoring loop creates a new client per job. Share the observed 15 RPM
+# budget across clients in this process, including retries.
+_MATCH_INTERVAL = 4.1
+_MAX_RETRY_WAIT = 65.0
+_MATCH_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "match_score": {"type": "INTEGER"},
+        "missing_skills": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "match_summary": {"type": "STRING"},
+    },
+    "required": ["match_score", "missing_skills", "match_summary"],
+}
+
+
+class _MatchPacer:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.next_request = 0.0
+
+    def wait(self) -> None:
+        with self.lock:
+            delay = self.next_request - time.monotonic()
+            if delay > _MAX_RETRY_WAIT:
+                raise AIError("Gemini scoring quota cooldown is still active")
+            if delay > 0:
+                time.sleep(delay)
+            self.next_request = time.monotonic() + _MATCH_INTERVAL
+
+    def defer(self, seconds: float) -> None:
+        with self.lock:
+            self.next_request = max(self.next_request, time.monotonic() + seconds)
+
+
+_match_pacer = _MatchPacer()
+
+
+def _retry_delay(exc: Exception) -> float | None:
+    """Read Google RetryInfo, HTTP Retry-After seconds or the SDK's text hint."""
+    for detail in getattr(exc, "details", None) or ():
+        delay = getattr(detail, "retry_delay", None)
+        if delay is not None:
+            return float(delay.seconds + delay.nanos / 1e9)
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    if headers:
+        value = headers.get("Retry-After")
+        if isinstance(value, str) and value.isdecimal():
+            return float(value)
+    match = re.search(r"retry in (\d+(?:\.\d+)?)s", str(exc), re.I)
+    return float(match[1]) if match else None
 
 # Maximum skills to accept from Gemini (matches prompt constraint)
 _MAX_SKILLS = 30
@@ -240,9 +293,15 @@ class GeminiClient:
             len(job_description),
         )
 
-        raw_response = self._call_with_retry(prompt, operation="match_job")
-
-        result = self._parse_match_result(raw_response)
+        for attempt in range(2):
+            raw_response = self._call_with_retry(prompt, operation="match_job")
+            try:
+                result = self._parse_match_result(raw_response)
+                break
+            except ValueError:
+                if attempt:
+                    raise AIError("Malformed AI response after two match attempts") from None
+                logger.warning("Invalid match JSON or fields; requesting one fresh response")
         logger.info(
             "GeminiClient.match_job: score=%d missing_skills=%d",
             result["match_score"],
@@ -366,7 +425,7 @@ class GeminiClient:
         Call the Gemini API with exponential backoff retry.
 
         Retries on transient errors (429, 500, 502, 503) using backoff
-        delays of 1s, 2s, 4s. Raises AIError after all attempts fail.
+        delays of 1s and 2s, extended by provider hints within the wait limit.
 
         Args:
             prompt:    The fully-rendered prompt string.
@@ -378,14 +437,18 @@ class GeminiClient:
         Raises:
             AIError: after all retry attempts are exhausted.
         """
-        model = genai.GenerativeModel(
-            model_name=self._model_name,
-            generation_config=self._generation_config,
-        )
+        config = self._generation_config
+        if operation == "match_job":
+            config = replace(
+                config, response_mime_type="application/json", response_schema=_MATCH_SCHEMA
+            )
+        model = genai.GenerativeModel(model_name=self._model_name, generation_config=config)
 
         last_exc: Exception | None = None
 
         for attempt, backoff in enumerate(_BACKOFF_SECONDS, start=1):
+            if operation == "match_job":
+                _match_pacer.wait()
             try:
                 logger.debug(
                     "GeminiClient.%s: attempt %d/%d",
@@ -450,10 +513,18 @@ class GeminiClient:
 
             except Exception as exc:
                 last_exc = exc
-                exc_str = str(exc)
+                exc_str = type(exc).__name__
 
                 # Check if this is a retryable error
                 is_retryable = self._is_retryable(exc)
+                if is_retryable:
+                    hint = _retry_delay(exc)
+                    if hint is not None:
+                        backoff = max(backoff, hint)
+                    if operation == "match_job" and (hint is not None or "429" in str(exc)):
+                        _match_pacer.defer(backoff)
+                    if backoff > _MAX_RETRY_WAIT:
+                        break
 
                 if attempt < len(_BACKOFF_SECONDS) and is_retryable:
                     logger.warning(
@@ -475,8 +546,8 @@ class GeminiClient:
                     break
 
         raise AIError(
-            f"Gemini {operation} failed after {len(_BACKOFF_SECONDS)} attempts: "
-            f"{last_exc}",
+            f"Gemini {operation} failed after {attempt} attempts: "
+            f"{type(last_exc).__name__}",
             cause=last_exc,
         )
 
@@ -587,7 +658,7 @@ class GeminiClient:
         Extract and parse the first JSON value from a raw Gemini response.
 
         Returns either a dict or a list — callers must handle both.
-        Raises ValueError with a safe (length-limited) snippet on failure.
+        Keep generated text out of errors that reach worker logs.
         """
         logger.debug(
             "_parse_json: raw response length=%d chars", len(raw)
@@ -599,11 +670,8 @@ class GeminiClient:
         try:
             parsed = json.loads(candidate)
         except json.JSONDecodeError as exc:
-            # Log a safe snippet — never the full response
-            snippet = candidate[:200].replace("\n", " ")
             raise ValueError(
-                f"Could not parse JSON from Gemini response: {exc}. "
-                f"Candidate snippet (first 200 chars): {snippet!r}"
+                f"Could not parse JSON from Gemini response: {exc}"
             ) from exc
         if not isinstance(parsed, dict | list):
             raise ValueError(
@@ -693,15 +761,15 @@ class GeminiClient:
         if "match_score" not in data:
             raise ValueError("Response missing 'match_score'")
         raw_score = data["match_score"]
-        if not isinstance(raw_score, int | float):
+        if isinstance(raw_score, bool) or not isinstance(raw_score, int) or not 0 <= raw_score <= 100:
             raise ValueError(
-                f"'match_score' must be a number, got {type(raw_score).__name__}"
+                "'match_score' must be an integer between 0 and 100"
             )
-        match_score = max(0, min(100, int(raw_score)))  # Clamp to [0, 100]
+        match_score = raw_score
 
         # ── missing_skills ─────────────────────────────────────────────────
-        raw_missing = data.get("missing_skills", [])
-        if not isinstance(raw_missing, list):
+        raw_missing = data.get("missing_skills")
+        if not isinstance(raw_missing, list) or not all(isinstance(item, str) for item in raw_missing):
             raise ValueError(
                 f"'missing_skills' must be a list, got {type(raw_missing).__name__}"
             )
