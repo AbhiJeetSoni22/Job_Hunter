@@ -104,6 +104,72 @@ header[data-workspace] nav a[aria-current] {
 .jh-theme:hover { color: var(--jh-rose); }
 .jh-dashboard, .jh-jobs { padding-bottom: 40px; }
 .jh-dashboard { display: flex; flex-direction: column; gap: 20px; }
+
+/* Candidate profile and location checks */
+.jh-profile-link {font-size:13px;font-weight:650;color:var(--jh-rose);cursor:pointer}
+.jh-profile-link:hover {text-decoration:underline}
+.fit-profile {max-width:1000px;margin-inline:auto}
+.fit-profile .jh-welcome {width:64%}
+.fit-profile .jh-welcome p {max-width:370px}
+.fit-columns {display:grid;grid-template-columns:minmax(0, 1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.fit-columns fieldset,.fit-columns .jh-panel {min-width:0}
+.fit-columns section {padding:22px 24px}
+.fit-columns section + section {border-top:1px solid var(--color-border)}
+.fit-columns h2 {font-weight:700;font-size:18px;letter-spacing:-.5px}
+.fit-columns p,.fit-detail p {color:var(--color-subtle);font-size:14px;margin-top:6px;line-height:1.55}
+.fit-columns p[role="alert"] {color:var(--color-red)}
+.fit-columns aside strong {font-size:14px}
+.fit-columns aside section {padding:17px 21px}
+.fit-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.fit-fields label {display:grid;gap:7px;font-size:13px;font-weight:600;min-width:0}
+.fit-fields :is(select,input) {
+  border:1px solid var(--color-border);
+  border-radius:10px;
+  background:var(--color-bg);
+  font-weight:400;
+  font-size:15px;
+  width:100%;
+  padding:10px;
+  min-height:46px;
+  min-width:0;
+}
+.fit-profile button {cursor:pointer;font-weight:650}
+.fit-profile button:disabled {opacity:.5;cursor:default}
+.fit-badge {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:12px;
+  font-weight:600;
+  padding:3px 8px;
+  border-radius:7px;
+  background:var(--color-bg);
+  color:var(--color-subtle);
+}
+.fit-badge[data-result="match"] {color:var(--color-green);background:color-mix(in srgb, currentColor 10%, var(--color-surface))}
+.fit-badge[data-result="review"] {color:var(--color-gold);background:var(--color-gold-subtle)}
+.fit-badge[data-result="setup"] {color:var(--color-gold);background:var(--color-gold-subtle)}
+.fit-detail {
+  background:var(--color-surface);
+  border:1px solid var(--color-border);
+  border-radius:16px;
+  padding:20px;
+  margin-bottom:20px;
+}
+.fit-detail .fit-badge {margin-top:12px}
+.fit-detail blockquote {margin-top:10px;border-left:2px solid var(--color-gold);padding-left:10px;font-size:13px;overflow-wrap:anywhere}
+.fit-facts {display:grid;grid-template-columns:1fr 1fr;gap:18px;border-top:1px solid var(--color-border);margin:16px 0;padding-top:14px;font-size:14px}
+.fit-detail .jh-profile-link {color:var(--color-gold)}
+@media(max-width:780px) {
+  .fit-columns {grid-template-columns:1fr}
+  .fit-profile .jh-welcome {width:100%}
+  .fit-profile .jh-welcome p {max-width:75%}
+  .fit-columns section {padding:18px}
+}
+@media(max-width:500px) {
+  .fit-fields,.fit-facts {grid-template-columns:1fr}
+  .fit-fields :is(input,select) {font-size:16px}
+}
 .jh-hero {
   isolation: isolate;
   position: relative;

@@ -18,7 +18,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
-from sqlalchemy import and_, asc, desc, func, or_, select
+from sqlalchemy import and_, asc, desc, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.job import Job
@@ -32,6 +32,8 @@ from app.schemas.job import (
     JobUpsertData,
     PaginatedJobList,
 )
+from app.schemas.profile import LocationCheck, LocationStatus
+from app.services.eligibility import location_check, remote_region, work_country
 from app.services.match_service import recommendation_label
 
 logger = logging.getLogger(__name__)
@@ -71,6 +73,7 @@ class JobService:
         current_resume_uploaded_at: datetime | None = None,
         include_expired: bool = False,
         search: str | None = None,
+        eligibility: LocationStatus | None = None,
     ) -> PaginatedJobList:
         if sort_by not in VALID_SORT_COLUMNS:
             raise ValueError(
@@ -80,8 +83,10 @@ class JobService:
             raise ValueError(f"Invalid order '{order}'. Must be 'asc' or 'desc'.")
 
         uid = self._resolve_user_id(user_id)
+        country = work_country(self.db, uid)
+        region = remote_region()
         query = (
-            select(Job, UserJob)
+            select(Job, UserJob, region)
             .outerjoin(
                 UserJob,
                 and_(UserJob.job_id == Job.id, UserJob.user_id == uid),
@@ -90,6 +95,16 @@ class JobService:
 
         if not include_expired:
             query = query.where(Job.expired_at.is_(None))
+        if eligibility:
+            if country is None or eligibility == "setup":
+                if country is not None or eligibility != "setup":
+                    query = query.where(false())
+            elif eligibility == "match":
+                query = query.where(region == country)
+            elif eligibility == "review":
+                query = query.where(region != country)
+            else:
+                query = query.where(region.is_(None))
         if search and search.strip():
             term = search.strip()
             query = query.where(or_(
@@ -123,11 +138,14 @@ class JobService:
         rows = self.db.execute(query.offset(offset).limit(page_size)).all()
 
         items = [
-            self._to_list_item(job, user_job, current_resume_uploaded_at)
-            for job, user_job in rows
+            self._to_list_item(
+                job, user_job, current_resume_uploaded_at, location_check(country, remote)
+            )
+            for job, user_job, remote in rows
         ]
 
         return PaginatedJobList(
+            has_work_country=bool(country),
             jobs=items,
             total=total or 0,
             page=page,
@@ -143,16 +161,19 @@ class JobService:
         current_resume_uploaded_at: datetime | None = None,
     ) -> JobResponse:
         uid = self._resolve_user_id(user_id)
-        job = self.db.get(Job, str(job_id))
-        if job is None:
+        row = self.db.execute(select(Job, remote_region()).where(Job.id == job_id)).one_or_none()
+        if row is None:
             raise LookupError(f"Job {job_id} not found")
+        job, region = row
         user_job = self.db.scalar(
             select(UserJob).where(
                 UserJob.job_id == job.id,
                 UserJob.user_id == uid,
             )
         )
-        return self._to_response(job, user_job, current_resume_uploaded_at)
+        return self._to_response(
+            job, user_job, current_resume_uploaded_at, location_check(work_country(self.db, uid), region)
+        )
 
     # ── Update ────────────────────────────────────────────────────────────
 
@@ -447,10 +468,12 @@ class JobService:
         job: Job,
         user_job: UserJob | None,
         current_resume_uploaded_at: datetime | None,
+        check: LocationCheck,
     ) -> JobListItem:
         status = user_job.status if user_job else "saved"
         match_score = user_job.match_score if user_job else None
         return JobListItem(
+            location_check=check,
             id=job.id,
             title=job.title,
             company=job.company,
@@ -473,6 +496,7 @@ class JobService:
         job: Job,
         user_job: UserJob | None,
         current_resume_uploaded_at: datetime | None,
+        check: LocationCheck,
     ) -> JobResponse:
         status = user_job.status if user_job else "saved"
         notes = user_job.notes if user_job else None
@@ -482,6 +506,7 @@ class JobService:
         matched_at = user_job.matched_at if user_job else None
         resume_uploaded_at = user_job.resume_uploaded_at if user_job else None
         return JobResponse(
+            location_check=check,
             id=job.id,
             title=job.title,
             company=job.company,

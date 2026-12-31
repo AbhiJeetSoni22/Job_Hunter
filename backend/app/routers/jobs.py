@@ -34,6 +34,7 @@ from app.schemas.job import (
     PaginatedJobList,
     ScoreResponse,
 )
+from app.schemas.profile import LocationStatus
 from app.services import match_service
 from app.services.job_service import JobService
 from app.services.match_service import JobNotFoundError, NoResumeError
@@ -97,6 +98,7 @@ def list_jobs(
     source: str | None = Query(default=None),
     scored: bool | None = Query(default=None),
     search: str | None = Query(default=None, max_length=150),
+    eligibility: LocationStatus | None = Query(default=None),
     include_expired: bool = Query(
         default=False,
         description="Include expired jobs in results. Defaults to False.",
@@ -115,6 +117,7 @@ def list_jobs(
             source=source,
             scored=scored,
             search=search,
+            eligibility=eligibility,
             current_resume_uploaded_at=current_resume_uploaded_at,
             include_expired=include_expired,
         )

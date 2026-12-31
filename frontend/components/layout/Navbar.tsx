@@ -8,6 +8,7 @@ import { NavbarAuth } from "@/components/auth/NavbarAuth";
 const NAV_LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/jobs", label: "Jobs" },
+  { href: "/profile", label: "Candidate profile" },
   { href: "/resume", label: "Resume" },
   { href: "/resume-review", label: "Resume Review" },
 ];
@@ -16,7 +17,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
-  const workspace = pathname === "/dashboard" || pathname === "/jobs";
+  const workspace = pathname === "/dashboard" || pathname === "/jobs" || pathname === "/profile";
   const [night, setNight] = useState(false);
   useEffect(() => {
     setNight(document.documentElement.dataset.workspaceTheme === "dark");

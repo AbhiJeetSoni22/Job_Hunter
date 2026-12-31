@@ -102,6 +102,41 @@ def global_job(db: Session) -> Job:
     return job
 
 
+def test_profile_and_location_isolation(client, db, auth_headers_a, auth_headers_b, global_job):
+    path = "/api/profile"
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=auth_headers_a).json()["data"] is None
+    global_job.location = "New York, NY / Remote (US)"
+    db.commit()
+    preferences = {
+        "work_country": "IN",
+        "open_to_relocation": False,
+        "graduation_month": "2027-06-01",
+        "available_from": "2027-05-01",
+        "available_until": "2027-08-31",
+    }
+    for bad in (
+        {}, {"work_country": "ZZ"}, {"open_to_relocation": "true"},
+        {"graduation_month": "2027-06-12"}, {"user_id": "another", **preferences},
+        {**preferences, "available_until": "2027-04-30"},
+    ):
+        assert client.put(path, headers=auth_headers_a, json=bad).status_code == 422
+    assert client.put(path, headers=auth_headers_a, json=preferences).status_code == 200
+    assert client.get(path, headers=auth_headers_a).json()["data"] == preferences
+    assert client.get(path, headers=auth_headers_b).json()["data"] is None
+
+    def detail(headers):
+        return client.get(f"/api/jobs/{global_job.id}", headers=headers).json()["data"]["location_check"]
+
+    assert detail(auth_headers_b)["status"] == "setup"
+    assert detail(auth_headers_a) == {"status": "review", "remote_country": "US"}
+    assert client.put(path, headers=auth_headers_a, json={"work_country": "US"}).status_code == 200
+    assert detail(auth_headers_a)["status"] == "match"
+    assert client.get(path, headers=auth_headers_a).json()["data"]["graduation_month"] is None
+    assert client.delete(path, headers=auth_headers_a).status_code == 204
+    assert detail(auth_headers_a)["status"] == "setup"
+
+
 class TestUserJobIsolation:
     """Verify that user-specific tracking data (status, notes) is strictly isolated."""
 

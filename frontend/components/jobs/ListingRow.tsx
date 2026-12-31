@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LocationBadge } from "./LocationCheck";
 import type { JobListItem, JobStatus, TopMatchItem } from "@/lib/types";
 import { ScoreRing } from "@/components/ui/Motion";
 import { ScoreBadge } from "./ScoreBadge";
@@ -30,6 +31,7 @@ export function ListingRow({ job, hasResume, onStatusChanged, onStatusError }: L
           <p>{job.company}{catalog && job.location && ` · ${job.location}`}</p>
           <div className="jh-tags">
             <span>{job.source === "yc_jobs" ? "YC Jobs" : "RemoteOK"}</span>
+            <LocationBadge check={job.location_check} />
             {date && <time dateTime={date}>{new Date(date).toLocaleDateString("en-US", {
               month: "short", day: "numeric", year: "numeric",
             })}</time>}

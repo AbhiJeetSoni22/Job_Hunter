@@ -436,6 +436,13 @@ export default function DashboardPage() {
         ))}
       </div>
 
+      {dashStats && (
+        <Link href="/profile" className="jh-profile-link jh-panel flex flex-wrap justify-between items-center px-4 py-3 gap-2">
+          <span>{dashStats.has_work_country ? "Remote locations are compared with your work country." : "Set a work country to check remote locations alongside your match scores."}</span>
+          <strong>{dashStats.has_work_country ? "Edit candidate profile" : "Set up profile"} →</strong>
+        </Link>
+      )}
+
       {stats.warning && !syncing && (
         <div role="alert" className="jh-warning rounded-xl border p-4 text-sm"
           style={{ color: "var(--color-gold)", borderColor: "currentColor" }}>

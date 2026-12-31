@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { use } from "react";
 import Link from "next/link";
+import { LocationDetails } from "@/components/jobs/LocationCheck";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -258,6 +259,7 @@ export default function JobDetailPage({ params }: Props) {
       </div>
 
       {/* ── Score panel ──────────────────────────────────────────────────── */}
+      <LocationDetails job={job} />
       <Card padding="lg" className="mb-5 card-elevated">
         <p
           className="text-xs uppercase tracking-wider font-semibold mb-3"

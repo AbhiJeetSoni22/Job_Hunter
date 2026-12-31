@@ -31,6 +31,24 @@ pytestmark = needs_db
 # ---------------------------------------------------------------------------
 
 class TestListJobs:
+    def test_location_filter_before_pagination(self, job_service, sample_job, scored_job):
+        from app.models.candidate_profile import CandidateProfile
+
+        sample_job.location = "FulltimeIN / Remote (IN)Full stack"
+        scored_job.location = "New York / Remote (US)"
+        job_service.db.add(CandidateProfile(user_id=job_service.user_id, work_country="IN"))
+        job_service.db.flush()
+        page = job_service.list_jobs(eligibility="match", page_size=1)
+        assert page.total == 1
+        assert page.jobs[0].id == sample_job.id
+        assert page.jobs[0].location_check.status == "match"
+        assert job_service.list_jobs(eligibility="review").total == 1
+        assert job_service.list_jobs(eligibility="review", search="Acme").total == 0
+        for value in (None, "Remote", "Seattle, WA", "Remote (US) / Remote (IN)", "Remote (ZZ)"):
+            sample_job.location = value
+            job_service.db.flush()
+            assert job_service.list_jobs(eligibility="unknown").total == 1
+
     def test_search_before_pagination(self, job_service, sample_job, scored_job):
         result = job_service.list_jobs(search="  aCmE  ", page_size=1)
         assert result.total == 1

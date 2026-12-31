@@ -18,6 +18,8 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.profile import LocationCheck
+
 # ---------------------------------------------------------------------------
 # Feature 1 — Top Matches
 # ---------------------------------------------------------------------------
@@ -34,6 +36,7 @@ class TopMatchItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    location_check: LocationCheck | None = None
     title: str
     company: str
     match_score: int
@@ -67,6 +70,7 @@ class DashboardStats(BaseModel):
     """Aggregate dashboard summary returned by GET /api/dashboard/stats."""
 
     total_jobs: int = Field(..., ge=0)
+    has_work_country: bool = False
     scored_jobs: int = Field(..., ge=0)
     average_match_score: float | None = Field(
         default=None, description="Average match_score across scored jobs, rounded to 1dp."

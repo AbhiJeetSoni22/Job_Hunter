@@ -21,6 +21,7 @@ import type {
   HealthStatus,
   Job,
   JobListParams,
+  CandidateProfile,
   JobUpdateRequest,
   JobUpdateResponse,
   PaginatedJobList,
@@ -161,6 +162,25 @@ export async function getHealth(): Promise<HealthStatus> {
 
 // ── Resume ────────────────────────────────────────────────────────────────────
 
+export function getCandidateProfile() {
+  return apiFetch<CandidateProfile | null>("/api/profile");
+}
+
+export function getWorkCountries() {
+  return apiFetch<string[]>("/api/profile/countries");
+}
+
+export function saveCandidateProfile(profile: CandidateProfile) {
+  return apiFetch<CandidateProfile>("/api/profile", {
+    method: "PUT",
+    body: JSON.stringify(profile),
+  });
+}
+
+export function clearCandidateProfile() {
+  return apiFetch<void>("/api/profile", { method: "DELETE" });
+}
+
 export async function getResume(): Promise<Resume | null> {
   try {
     return await apiFetch<Resume>("/api/resume");
@@ -198,6 +218,7 @@ export async function getJobs(
   if (params.source) qs.set("source", params.source);
   if (params.scored !== undefined) qs.set("scored", String(params.scored));
   if (params.search) qs.set("search", params.search);
+  if (params.eligibility) qs.set("eligibility", params.eligibility);
 
   const query = qs.toString() ? `?${qs}` : "";
   return apiFetch<PaginatedJobList>(`/api/jobs${query}`);

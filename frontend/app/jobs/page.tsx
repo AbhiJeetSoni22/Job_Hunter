@@ -22,6 +22,7 @@ import type {
 // ── Filter state ───────────────────────────────────────────────────────────────
 
 interface Filters {
+  eligibility: "" | "match" | "review" | "unknown";
   search: string;
   status: JobStatus | "";
   source: JobSource | "";
@@ -32,6 +33,7 @@ interface Filters {
 }
 
 const DEFAULT_FILTERS: Filters = {
+  eligibility: "",
   search: "",
   status: "",
   source: "",
@@ -106,6 +108,8 @@ function JobsCatalog() {
 function JobResults({ params }: { params: ReturnType<typeof useSearchParams> }) {
   const [filters, setFilters] = useState<Filters>(() => {
     const next = { ...DEFAULT_FILTERS };
+    const check = params.get("eligibility");
+    if (check === "match" || check === "review" || check === "unknown") next.eligibility = check;
     const status = params.get("status");
     if (status && ["saved", "applied", "interview", "offer", "rejected"].includes(status)) {
       next.status = status as JobStatus;
@@ -127,6 +131,7 @@ function JobResults({ params }: { params: ReturnType<typeof useSearchParams> }) 
   }, [term]);
   const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [hasCountry, setHasCountry] = useState<boolean | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -151,6 +156,7 @@ function JobResults({ params }: { params: ReturnType<typeof useSearchParams> }) 
         order: f.order,
       };
       if (f.search) params.search = f.search;
+      if (f.eligibility) params.eligibility = f.eligibility;
       if (f.status) params.status = f.status as JobStatus;
       if (f.source) params.source = f.source as JobSource;
       if (f.scored !== "") params.scored = f.scored === "true";
@@ -159,6 +165,7 @@ function JobResults({ params }: { params: ReturnType<typeof useSearchParams> }) 
       if (token !== request.current) return;
       setJobs(result.jobs);
       setTotal(result.total);
+      setHasCountry(result.has_work_country);
     } catch (err) {
       if (token !== request.current) return;
       setError(
@@ -295,11 +302,32 @@ function JobResults({ params }: { params: ReturnType<typeof useSearchParams> }) 
           border: "1px solid var(--color-border)",
         }}
       >
-        <label className="jh-search col-span-full">
+        <label className="jh-search col-span-full sm:col-span-2 lg:col-span-4">
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
           <input type="search" value={term} onChange={e => setTerm(e.target.value)}
             maxLength={150} aria-label="Search jobs" placeholder="Search roles, companies or locations" />
         </label>
+        {hasCountry === false && !filters.eligibility ? (
+          <Link href="/profile" className="jh-profile-link sm:col-span-1 lg:col-span-2 self-center">
+            Add a work country to filter by location →
+          </Link>
+        ) : (
+        <FilterSelect
+          label="Eligibility"
+          value={filters.eligibility}
+          onChange={v => update({ eligibility: v as Filters["eligibility"] })}
+          options={[
+            { value: "", label: "All locations" },
+            { value: "match", label: "Location matches" },
+            { value: "review", label: "Check location" },
+            { value: "unknown", label: "Check requirements" },
+          ]}
+        />
+        )}
+        {hasCountry !== false && <Link className="jh-profile-link self-center" href="/profile">Edit profile →</Link>}
+        {hasCountry === false && filters.eligibility && (
+          <Link className="jh-profile-link self-center" href="/profile">Set up profile →</Link>
+        )}
         <FilterSelect
           label="Status"
           value={filters.status}

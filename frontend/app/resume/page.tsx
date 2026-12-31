@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/Card";
 import { ResumePageHeader } from "@/components/resume/ResumePageHeader";
+import Link from "next/link";
 import { ResumeUploadCard } from "@/components/resume/ResumeUploadCard";
 import { ResumeUploadProgress } from "@/components/resume/ResumeUploadProgress";
 import { ResumeOverviewCard } from "@/components/resume/ResumeOverviewCard";
@@ -144,6 +145,8 @@ export default function ResumePage() {
         backHref="/dashboard"
         backLabel="Back to Dashboard"
       />
+      <Link href="/profile" className="inline-block mb-5 text-sm font-medium hover:underline"
+        style={{ color: "var(--color-gold)" }}>Manage candidate profile and location checks →</Link>
 
       {loading && !initialised ? (
         <ResumePageSkeleton />

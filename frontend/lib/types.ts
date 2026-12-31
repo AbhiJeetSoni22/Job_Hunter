@@ -57,7 +57,21 @@ export interface ResumeUploadResponse extends Resume {
 }
 
 /** Returned by GET /api/jobs — no description, notes, or match_summary */
+export interface LocationCheck {
+  status: "setup" | "match" | "review" | "unknown";
+  remote_country: string | null;
+}
+
+export interface CandidateProfile {
+  work_country: string | null;
+  open_to_relocation: boolean | null;
+  graduation_month: string | null;
+  available_from: string | null;
+  available_until: string | null;
+}
+
 export interface JobListItem {
+  location_check?: LocationCheck | null;
   id: string;
   title: string;
   company: string;
@@ -85,6 +99,7 @@ export interface Job extends JobListItem {
 }
 
 export interface PaginatedJobList {
+  has_work_country?: boolean;
   jobs: JobListItem[];
   total: number;
   page: number;
@@ -92,6 +107,7 @@ export interface PaginatedJobList {
 }
 
 export interface JobListParams {
+  eligibility?: LocationCheck["status"];
   search?: string;
   page?: number;
   page_size?: number;
@@ -128,6 +144,7 @@ export interface ScoreResponse {
 // ── Dashboard (Phase 5) ──────────────────────────────────────────────────────
 
 export interface TopMatchItem {
+  location_check?: LocationCheck | null;
   id: string;
   title: string;
   company: string;
@@ -145,6 +162,7 @@ export interface MatchQualityBreakdown {
 }
 
 export interface DashboardStats {
+  has_work_country?: boolean;
   stage_counts?: Partial<Record<JobStatus, number>>;
   total_jobs: number;
   scored_jobs: number;

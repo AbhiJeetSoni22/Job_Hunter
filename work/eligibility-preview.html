@@ -1,0 +1,205 @@
+<div id="hunt-fit">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap');
+#hunt-fit{--base:#f7f5f2;--sheet:#fff;--ink:#281e26;--sub:#6a606b;--rule:#e6dfe0;--wine:#90234b;--onwine:#fff;--blush:#f8eaf0;--good:#046e5a;--maybe:#884d09;--cream:#fff2d9;--sky:#fadbc6;--ridge:#cf8482;--hills:#a64561;--pine:#511d3b;--title:#421933;--disc:#fff4cf;--shadow:#40123108;--hover:#fcf9f7;--corner:16px;--rowpad:16px;background:var(--base);color:var(--ink);font:14px/1.45 "DM Sans",system-ui,sans-serif;border:1px solid var(--rule);border-radius:19px;overflow:hidden;container-type:inline-size;color-scheme:light}
+#hunt-fit[data-night=true]{--base:#131117;--sheet:#201d26;--ink:#fcf4ef;--sub:#c2b9c9;--rule:#3a3442;--wine:#ffa4be;--onwine:#391326;--blush:#422738;--good:#75debe;--maybe:#ffcb8c;--cream:#403121;--sky:#42304e;--ridge:#996884;--hills:#693e62;--pine:#281e36;--title:#fff5ee;--disc:#ffe4b1;--shadow:#0503051c;--hover:#292530;color-scheme:dark}
+#hunt-fit *{box-sizing:border-box}
+#hunt-fit :is(h1,h2,h3,p){margin:0;color:inherit}
+#hunt-fit :is(button,select,input){font:inherit;color:inherit;background:transparent;border:0;padding:0;min-width:0}
+#hunt-fit :is(button,select){cursor:pointer}
+#hunt-fit :focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+#hunt-fit :is(button,select):hover{color:var(--wine)}
+#hunt-fit svg{flex:none}
+#hunt-fit .line,#hunt-fit header,#hunt-fit nav,#hunt-fit .between,#hunt-fit .control,#hunt-fit .tag{display:flex;align-items:center;gap:9px}
+#hunt-fit .between,#hunt-fit header{justify-content:space-between}
+#hunt-fit header{background:var(--sheet);padding:0 3.5%;height:66px;border-bottom:1px solid var(--rule)}
+#hunt-fit .brand{font-weight:800;font-size:19px;letter-spacing:-.9px;white-space:nowrap}
+#hunt-fit nav{height:100%;gap:23px;color:var(--sub)}
+#hunt-fit nav button{height:100%;font-size:13px;font-weight:600;border-bottom:3px solid transparent;padding-top:3px}
+#hunt-fit nav button[aria-current=page]{color:var(--wine);border-color:var(--wine)}
+#hunt-fit .circle{width:35px;height:35px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;font-size:12px;font-weight:700}
+#hunt-fit .face{background:var(--blush);color:var(--wine);border:0}
+#hunt-fit main{padding:24px 3.5% 26px;min-height:550px}
+#hunt-fit .land{isolation:isolate;position:relative;background:linear-gradient(95deg,color-mix(in srgb,var(--sky),var(--sheet) 30%),var(--sky));overflow:hidden;border-radius:var(--corner);color:var(--title);padding:23px 26px}
+#hunt-fit .land svg{position:absolute;right:0;bottom:0;height:100%;width:59%;z-index:-1;mask-image:linear-gradient(90deg,transparent,black 33%)}
+#hunt-fit h1{font:400 clamp(29px,4cqw,40px)/1.13 'DM Serif Display',Georgia,serif;letter-spacing:-1.1px}
+#hunt-fit .land p{margin-top:7px;font-size:13px;max-width:56%}
+#hunt-fit .tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:18px 0 14px}
+#hunt-fit .control{font-size:13px;background:var(--sheet);border:1px solid var(--rule);padding:10px 13px;border-radius:11px;font-weight:600;min-height:42px}
+#hunt-fit .control input{width:100%;font-weight:400}
+#hunt-fit .control select{width:100%;cursor:pointer}
+#hunt-fit .tools label:first-child{flex:1;min-width:165px}
+#hunt-fit .cols{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;align-items:start}
+#hunt-fit .box{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--corner);box-shadow:0 3px 13px var(--shadow);overflow:hidden}
+#hunt-fit .boxhead{padding:15px 18px;border-bottom:1px solid var(--rule)}
+#hunt-fit h2{font-size:17px;letter-spacing:-.5px;font-weight:700}
+#hunt-fit .minor,#hunt-fit small{font-size:12px;color:var(--sub);line-height:1.5}
+#hunt-fit .link{font-size:12px;color:var(--wine);font-weight:700}
+#hunt-fit .link:hover{text-decoration:underline}
+#hunt-fit .job{width:100%;display:flex;gap:12px;padding:var(--rowpad);text-align:left;align-items:flex-start;border-bottom:1px solid var(--rule)}
+#hunt-fit .job:last-child{border:0}
+#hunt-fit .job:hover{background:var(--hover)}
+#hunt-fit .job[aria-pressed=true]{background:var(--blush);box-shadow:inset 3px 0 var(--wine)}
+#hunt-fit .mark{display:grid;place-items:center;flex:none;color:white;font-weight:800;letter-spacing:-.5px;border-radius:11px;width:38px;height:38px;font-size:15px}
+#hunt-fit .job strong{display:block;font-weight:700;font-size:14px;letter-spacing:-.25px}
+#hunt-fit .job small{display:block;margin:3px 0 8px}
+#hunt-fit .tag{width:fit-content;gap:5px;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:7px;background:var(--cream);color:var(--maybe)}
+#hunt-fit .yes{color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--sheet))}
+#hunt-fit .no{color:var(--wine);background:color-mix(in srgb,var(--wine) 10%,var(--sheet))}
+#hunt-fit .detail{padding:19px}
+#hunt-fit .detail h2{font:400 24px/1.14 'DM Serif Display',Georgia,serif;letter-spacing:-.5px;margin:13px 0 5px}
+#hunt-fit .detail .tag{margin:14px 0 6px}
+#hunt-fit .check{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--rule);margin-top:14px;padding-top:14px;font-size:13px}
+#hunt-fit .check b{font-size:13px;font-weight:700}
+#hunt-fit .check p{color:var(--sub);margin-top:3px;font-size:12.5px}
+#hunt-fit .check svg{margin-top:1px}
+#hunt-fit .quote{border-left:2px solid var(--wine);padding:0 9px;color:var(--sub);margin:8px 0 0;font-size:12px}
+#hunt-fit .primary{padding:10px 16px;border-radius:10px;background:var(--wine);color:var(--onwine);font-size:13px;font-weight:700}
+#hunt-fit .primary:hover{color:var(--onwine);filter:brightness(1.08)}
+#hunt-fit .wide{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#hunt-fit .field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+#hunt-fit .field input,#hunt-fit .field select{font-weight:400;width:100%;padding:10px;background:var(--base);border:1px solid var(--rule);border-radius:8px}
+#hunt-fit .field option,#hunt-fit .tools option{color:var(--ink);background:var(--sheet)}
+#hunt-fit .group{padding:19px;display:grid;gap:16px}
+#hunt-fit .group+.group{border-top:1px solid var(--rule)}
+#hunt-fit .sectionTitle{font-weight:700;font-size:16px;letter-spacing:-.4px}
+#hunt-fit .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#hunt-fit .baseNote{margin-top:14px;font-size:12px;color:var(--sub)}
+#hunt-fit .mini{padding:16px;border-top:1px solid var(--rule);font-size:13px}
+#hunt-fit .mini:first-child{border:0}
+#hunt-fit .mini strong{font-size:23px;display:block;letter-spacing:-.8px}
+#hunt-fit .mini p{color:var(--sub);margin:4px 0}
+#hunt-fit .detail .mark{width:44px;height:44px}
+#hunt-fit .detail .stage{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--sub);font-weight:700}
+#hunt-fit .job .pointer{margin-left:auto;align-self:center;color:var(--sub)}
+#hunt-fit .mobileBack{display:none}
+@container(max-width:690px){
+ #hunt-fit .cols{grid-template-columns:1fr}
+ #hunt-fit header{flex-wrap:wrap;height:auto;padding-top:12px;gap:6px}
+ #hunt-fit nav{order:3;width:100%;height:46px;justify-content:space-between;gap:4px}
+ #hunt-fit nav button{font-size:12px}
+ #hunt-fit .land{padding:18px 14px 40px}
+ #hunt-fit .land svg{height:57%;width:59%}
+ #hunt-fit .land p{max-width:69%}
+ #hunt-fit .tools label:first-child{flex-basis:100%}
+ #hunt-fit .tools{gap:6px}
+ #hunt-fit .tools .control{font-size:12px;padding:9px;flex:1}
+ #hunt-fit .job{gap:9px}
+ #hunt-fit .mobileBack{display:block;margin-bottom:14px}
+ #hunt-fit .chosen .list,#hunt-fit .chosen .tools,#hunt-fit .chosen .land,#hunt-fit .chosen .baseNote{display:none}
+ #hunt-fit .unchosen .detail{display:none}
+ #hunt-fit .duo{grid-template-columns:1fr}
+}
+</style>
+<header>
+ <div class="brand line"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--wine)"/><path fill="var(--sheet)" d="M25 6L19 19L6 25L12 12Z"/><circle cx="15.5" cy="15.5" r="2.6" fill="var(--wine)"/></svg>Job Hunter</div>
+ <nav aria-label="Workspace"><button data-page="Dashboard">Dashboard</button><button data-page="Jobs">Jobs</button><button data-page="Profile">Candidate profile</button></nav>
+ <div class="line"><button class="circle" id="jh-switch" aria-label="Switch to dark mode"></button><button data-page="Profile" class="circle face" aria-label="Candidate profile">AS</button></div>
+</header>
+<main id="jh-display"></main>
+<script>
+(()=>{
+const app=document.getElementById('hunt-fit'),view=app.querySelector('#jh-display'),toggle=app.querySelector('#jh-switch');
+const paths={check:'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8 12L11 15L16 9',unknown:'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9 9a3 3 0 1 1 4 3q-1 0-1 2M12 16.8v.2',attention:'M12 3L22 21H2ZM12 10V14M12 17V17.4',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10ZM15 15L21 21',next:'M9 6L15 12L9 18',moon:'M20 13A9 9 0 0 1 11 3A9 9 0 1 0 20 13Z',sun:'M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12ZM12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',pin:'M12 22S4 14 4 9A8 8 0 0 1 20 9Q20 14 12 22ZM15 9A3 3 0 1 1 9 9A3 3 0 1 1 15 9Z'};
+const icon=(n,w=16)=>`<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
+const listings=[
+ ['Arzana','Forward Deployed Engineer','New York, NY / Remote (US)','A','#5b56c4','US'],
+ ['Pango','Summer Internship 2027 (Software Development)','Stockholm, Sweden','P','#087566','','Summer 2027'],
+ ['Vela','Founding Engineer','India / Remote (IN)','V','#b44e35','IN'],
+ ['Mason','Software Engineer - Backend','Seattle, WA','M','#23548c',''],
+ ['Volaren','Software Engineer','San Francisco, CA, US / Remote (US)','V','#78429d','US'],
+ ['Fort','Software Engineering Intern, Fall 2026','San Francisco, CA, US','F','#82402e','','Fall 2026']
+];
+let night=false,page='Jobs',selected=0,opened=false,query='',filter='All listings',country='India',grad='2027-06',start='2027-05-01',end='2027-08-31',move='No',configured=true;
+const design={radius:16,spacing:16};
+const countries={India:'IN','United States':'US',Sweden:'SE','Other':'XX','Skip':''};
+function evaluateJob(job){
+ const restriction=job[5],code=countries[country];
+ const flag=!!(configured&&restriction&&code&&code!==restriction);
+ const fit=!!(configured&&restriction&&code===restriction);
+ const past=job[6]==='Fall 2026';
+ return {flag,fit,past,status:!configured?'Set up profile':flag?'Check location':fit?'Location matches':past?'Check dates':'Check requirements',
+ brief:flag?`Remote work is listed for the ${restriction}. Other arrangements need confirmation.`:fit?'Your work country matches the remote option.':past?'The advertised term has passed.':job[6]?'Internship term listed. Exact dates are missing.':'The listing gives a city without an attendance rule.'}
+}
+function mark(j){return `<span class="mark" style="background:${j[4]}" aria-hidden="true">${j[3]}</span>`}
+function tag(e){return `<span class="tag ${e.fit?'yes':e.flag?'no':''}">${icon(e.fit?'check':e.flag?'attention':'unknown',14)}${e.status}</span>`}
+function landscape(){
+ const forest=Array.from({length:62},(_,i)=>`<path transform="translate(${i*10} ${147-49*(i/61)**2}) scale(${.22+i/115+(i*19%31)/100})" d="M0 -38L-6 -21H-3L-9 -10H-5L-12 3H-2V14H2V3H12L5 -10H9L3 -21H6Z"/>`).join('');
+ return `<svg viewBox="0 0 610 150" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><circle cx="438" cy="54" r="52" fill="var(--disc)" opacity=".16"/><circle cx="438" cy="54" r="35" fill="var(--disc)"/>
+ ${night?'<circle cx="451" cy="42" r="31" fill="var(--sky)"/>'+Array.from({length:32},(_,i)=>`<circle cx="${i*83%605}" cy="${i*17%62}" r="${i%3?1:1.6}" fill="var(--disc)"/>`).join(''):'<path d="M255 57q7 -3 11 4q5 -7 11 -7M290 40q6 -2 10 4q4 -6 10 -6M326 48q5 -2 8 3q3 -6 8 -5" fill="none" stroke="var(--pine)" stroke-width="1.7"/>'}
+ <path fill="var(--ridge)" d="M0 112L97 78L140 88L221 59L261 81L330 55L360 69L396 64L432 83L505 42L522 48L570 25L610 45V150H0Z"/>
+ <path fill="var(--hills)" d="M0 130Q75 68 244 116L313 88L337 95L427 76L459 82L530 63L610 44V150H0Z"/>
+ <path fill="var(--pine)" opacity=".6" d="M0 147Q303 102 353 110T610 69V150H0Z"/>
+ <g fill="var(--pine)"><path d="M0 148Q360 136 610 94V151H0Z"/>${forest}</g></svg>`
+}
+function hero(title,sub){return `<div class="land">${landscape()}<h1>${title}</h1><p>${sub}</p></div>`}
+function row(j){const i=listings.indexOf(j);return `<button class="job" data-id="${i}" aria-pressed="${selected===i&&page==='Jobs'}">${mark(j)}<span style="flex:1"><strong>${j[1]}</strong><small>${j[0]} · ${j[2]}</small>${tag(evaluateJob(j))}</span><span class="pointer">${icon('next')}</span></button>`}
+function check(label,explanation,kind='unknown',quote=''){
+ return `<div class="check"><span style="color:var(${kind==='check'?'--good':kind==='attention'?'--wine':'--maybe'})">${icon(kind,18)}</span><div><b>${label}</b><p>${explanation}</p>${quote?`<div class="quote">“${quote}”</div>`:''}</div></div>`
+}
+function detail(j){
+ const e=evaluateJob(j);
+ const loc=e.flag?`Your profile lists ${country}. Confirm whether you can work from there or take the on-site option.`:e.fit?'The listed remote region includes your work country.':move==='Yes'?'You can relocate. Confirm whether this role requires office attendance.':'Confirm whether you must work in the listed city.';
+ return `<aside class="box detail" aria-label="Eligibility details">
+ <button class="mobileBack link" data-back>← Back to results</button>
+ <div class="between">${mark(j)}<span class="stage">YC Jobs</span></div>
+ <h2>${j[1]}</h2><p class="minor">${j[0]} · ${j[2]}</p>
+ <div class="between" style="margin:19px 0 7px"><b style="font-size:16px">Can I apply?</b><button class="link" data-page="Profile">${configured?'Edit':'Set up'} profile →</button></div>
+ <p class="minor">${configured?e.brief:'Add your details to compare requirements.'}</p>
+ ${check(e.flag?'Check remote location':e.fit?'Remote location matches':'Location listed',configured?loc:'The listing gives the following location.',e.flag?'attention':e.fit?'check':'unknown',j[2])}
+ ${check('Graduation year unspecified',j[0]==='Pango'?'2027 refers to the internship term. The listing gives no graduation cutoff.':'The listing gives no graduation window.')}
+ ${check(e.past?'Check whether applications are open':j[6]?'Internship term listed':'Start date unspecified',e.past?'Fall 2026 has passed. Confirm this opening is current.':j[6]?'Ask for exact dates before confirming your availability.':'No required start date or duration was provided.',e.past?'attention':'unknown',j[6]||'')}
+ </aside>`
+}
+const opt=(a,val)=>a.map(v=>`<option ${val===v?'selected':''}>${v}</option>`).join('');
+function draw(){
+ app.dataset.night=String(night);
+ app.style.setProperty('--corner',design.radius+'px');app.style.setProperty('--rowpad',design.spacing+'px');
+ toggle.innerHTML=icon(night?'sun':'moon',18);
+ toggle.setAttribute('aria-label',night?'Switch to light mode':'Switch to dark mode');
+ app.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.page===page?'page':'false'));
+ view.className=opened?'chosen':'unchosen';
+ if(page==='Jobs'){
+ const rows=listings.filter(j=>(filter==='All listings'||evaluateJob(j).status===filter)&&j.slice(0,3).join(' ').toLowerCase().includes(query.toLowerCase()));
+ if(!rows.includes(listings[selected]))selected=rows.length?listings.indexOf(rows[0]):-1;
+ view.innerHTML=hero('Jobs','6 selected YC listings · Eligibility preview')+
+ `<div class="tools"><label class="control">${icon('search',18)}<input aria-label="Search jobs" type="search" placeholder="Search roles, companies or locations"></label><label class="control">${icon('pin')}<select aria-label="Eligibility filter">${opt(['All listings',...new Set(listings.map(j=>evaluateJob(j).status))],filter)}</select></label></div>
+ <div class="cols"><div class="box list"><div class="between boxhead"><h2>Opportunities · ${rows.length}</h2><button class="link" data-page="Profile">${configured?country==='Skip'?'Edit profile':country:'Set up profile'} ↗</button></div>${rows.map(row).join('')||'<div class="group">No matching roles.<button class="link" data-page="Jobs">Reset filters</button></div>'}</div>${rows.length?detail(listings[selected]):''}</div>
+ <div class="baseNote">Location checks use your work country. Employers may have additional requirements.</div>`;
+ view.querySelector('input').value=query;
+ }else if(page==='Dashboard'){
+ view.innerHTML=hero('Welcome back.','54 active jobs · YC Jobs and RemoteOK')+`<div class="wide"><h2>Roles to review</h2><button class="link" data-page="Jobs">Browse jobs →</button></div>
+ <div class="cols" style="margin-top:12px"><div class="box">${[2,1,0,3].map(i=>row(listings[i])).join('')}</div><aside>
+ <div class="box group"><div class="between"><h2>Candidate profile</h2><button class="link" data-page="Profile">${configured?'Edit':'Set up'} →</button></div>
+ ${configured?`<div class="between"><small>Work country</small><b>${country}</b></div><div class="between"><small>Graduation</small><b>${grad||'Unspecified'}</b></div><div class="between"><small>Available from</small><b>${start||'Unspecified'}</b></div>`:'<p>Compare your work location and availability with each listing.</p>'}</div>
+ <div class="box" style="margin-top:15px"><div class="boxhead"><h2>Listing sources</h2></div><div class="mini between"><span>YC Jobs</span><b>54 active</b></div><div class="mini between"><span>RemoteOK</span><b>0 active</b></div></div></aside></div>`;
+ }else{
+ view.innerHTML=hero('Candidate profile','Optional answers for your eligibility checks.')+`<form style="margin-top:18px"><div class="cols"><div class="box">
+ <section class="group"><h2>Where can you work?</h2><div class="duo"><label class="field">Work country<select name="country">${opt(Object.keys(countries),country)}</select></label><label class="field">Open to relocation<select name="move">${opt(['No','Yes','Unsure'],move)}</select></label></div></section>
+ <section class="group"><h2>When do you graduate?</h2><label class="field">Graduation month<input type="month" name="grad" value="${grad}"></label></section>
+ <section class="group"><h2>Internship availability</h2><div class="duo"><label class="field">Available from<input type="date" name="start" value="${start}"></label><label class="field">Available until<input type="date" name="end" value="${end}"></label></div>
+ <div class="between"><button type="button" class="link" data-clear>Clear profile</button><button type="submit" class="primary">Preview matches →</button></div></section></div>
+ <aside class="box"><div class="group"><h2>How we check a listing</h2><p class="minor">Your résumé score stays separate from these checks.</p></div>
+ <div class="mini"><b style="color:var(--good)">Location matches</b><p>The remote region includes your work country.</p></div>
+ <div class="mini"><b style="color:var(--maybe)">Check requirements</b><p>We need more information from the employer.</p></div>
+ <div class="mini"><b style="color:var(--wine)">Check location</b><p>The remote region differs from your work country. Other options may exist.</p></div>
+ <div class="mini"><small>Preview only · Changes stay here.</small></div></aside></div></form>`;
+ }
+}
+function go(p){page=p;opened=false;filter='All listings';query='';draw()}
+app.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b===toggle){night=!night;app.dataset.night=String(night);toggle.innerHTML=icon(night?'sun':'moon',18);toggle.setAttribute('aria-label',night?'Switch to light mode':'Switch to dark mode');view.querySelectorAll('.land').forEach(el=>{el.querySelector('svg').remove();el.insertAdjacentHTML('afterbegin',landscape())});return}
+ if(b.dataset.page)go(b.dataset.page);
+ if(b.hasAttribute('data-back')){opened=false;draw()}
+ if(b.dataset.id!==undefined){selected=Number(b.dataset.id);page='Jobs';opened=true;draw()}
+ if(b.hasAttribute('data-clear')){country='Skip';grad=start=end='';move='Unsure';configured=false;go('Jobs')}
+});
+view.addEventListener('change',e=>{if(e.target.matches('.tools select')){filter=e.target.value;opened=false;draw()}});
+view.addEventListener('input',e=>{if(e.target.matches('.tools input')){query=e.target.value;opened=false;draw();view.querySelector('input').focus()}});
+view.addEventListener('submit',e=>{e.preventDefault();const form=new FormData(e.target);const f=e.target.elements.namedItem('end');f.setCustomValidity('');if(form.get('end')&&form.get('start')&&form.get('end')<form.get('start')){f.setCustomValidity('Choose an end date after the start date.');f.reportValidity();f.oninput=()=>f.setCustomValidity('');return}country=form.get('country');move=form.get('move');grad=form.get('grad');start=form.get('start');end=form.get('end');configured=country!=='Skip'||!!grad||!!start||!!end||move!=='Unsure';selected=0;go('Jobs')});
+draw();
+if(globalThis.Tweak){const t=new Tweak({container:app,onChange:()=>{app.style.setProperty('--corner',design.radius+'px');app.style.setProperty('--rowpad',design.spacing+'px')}});t.addSlider(design,'radius',{label:'Corner radius',min:0,max:24,unit:'px'});t.addSlider(design,'spacing',{label:'Listing padding',min:10,max:24,unit:'px'})}
+})()
+</script>
+</div>

@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.models.job import Job
 from app.models.user_job import UserJob
 from app.schemas.dashboard import DashboardStats, MatchQualityBreakdown, TopMatchItem
+from app.services.eligibility import location_check, remote_region, work_country
 from app.services.match_service import recommendation_label
 
 TOP_MATCHES_LIMIT = 5
@@ -78,7 +79,8 @@ class DashboardService:
             .where(Job.expired_at.is_(None))
         ).one()
 
-        top_matches = self._get_top_matches(uid)
+        country = work_country(self.db, uid)
+        top_matches = self._get_top_matches(uid, country)
         average = (
             round(float(aggregates.average_match_score), 1)
             if aggregates.average_match_score is not None
@@ -86,6 +88,7 @@ class DashboardService:
         )
 
         return DashboardStats(
+            has_work_country=bool(country),
             total_jobs=aggregates.total_jobs or 0,
             stage_counts={
                 "saved": aggregates.saved,
@@ -109,7 +112,7 @@ class DashboardService:
 
     # ── Private helpers ───────────────────────────────────────────────────
 
-    def _get_top_matches(self, user_id: uuid.UUID) -> list[TopMatchItem]:
+    def _get_top_matches(self, user_id: uuid.UUID, country: str | None) -> list[TopMatchItem]:
         """
         Top 5 scored jobs for this user, sorted descending by match_score.
         Unscored jobs (match_score IS NULL) are excluded.
@@ -118,6 +121,7 @@ class DashboardService:
             select(
                 Job.id,
                 Job.title,
+                remote_region().label("region"),
                 Job.company,
                 UserJob.match_score,
                 Job.source,
@@ -132,6 +136,7 @@ class DashboardService:
         return [
             TopMatchItem(
                 id=row.id,
+                location_check=location_check(country, row.region),
                 title=row.title,
                 company=row.company,
                 match_score=row.match_score,

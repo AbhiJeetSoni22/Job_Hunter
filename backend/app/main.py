@@ -21,6 +21,7 @@ from app.routers import (
     health,
     interview_prep,
     jobs,
+    profile,
     resume,
     resume_analysis,
     scraper,
@@ -219,6 +220,7 @@ def liveness_check() -> dict[str, str]:
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(jobs.router, prefix="/api")
+app.include_router(profile.router, prefix="/api")
 app.include_router(scraper.router, prefix="/api")
 app.include_router(resume.router, prefix="/api")
 app.include_router(resume_analysis.router, prefix="/api")

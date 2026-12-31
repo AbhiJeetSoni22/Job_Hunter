@@ -25,6 +25,7 @@ from typing import Any, Generic, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.job import JOB_SOURCE_VALUES, JOB_STATUS_VALUES
+from app.schemas.profile import LocationCheck
 
 # ---------------------------------------------------------------------------
 # Generic API envelope
@@ -86,6 +87,7 @@ class JobListItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    location_check: LocationCheck | None = None
     title: str
     company: str
     company_url: str | None
@@ -127,6 +129,7 @@ class JobResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    location_check: LocationCheck | None = None
     title: str
     company: str
     company_url: str | None
@@ -251,6 +254,7 @@ class PaginatedJobList(BaseModel):
     total: int = Field(..., description="Total matching jobs (before pagination)")
     page: int = Field(..., ge=1)
     page_size: int = Field(..., ge=1, le=100)
+    has_work_country: bool = False
 
 
 # ---------------------------------------------------------------------------
