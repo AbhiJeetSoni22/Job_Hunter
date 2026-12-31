@@ -1,0 +1,126 @@
+html:has(header[data-workspace]):has(.trail) {
+  --color-bg:#f4f6f4;
+  --color-surface:#fff;
+  --color-text:#15232c;
+  --color-muted:#50626d;
+  --color-border:#d6dfde;
+  --color-surface-hover:#ecf2f1;
+  --accent:#ff8a4c;
+  --trail-ink:#a8400c;
+  --mint:#087359;
+  --map:#9baca8;
+  --heading:"Bricolage Grotesque Variable",sans-serif;
+  --body:"Instrument Sans Variable",sans-serif;
+  --jh-rose:var(--trail-ink);
+  --color-subtle:var(--color-muted);
+}
+html[data-workspace-theme=dark]:has(header[data-workspace]):has(.trail) {
+  --color-bg:#101820;
+  --color-surface:#18232d;
+  --color-text:#eef2f0;
+  --color-muted:#93a4ad;
+  --color-border:#30404b;
+  --color-surface-hover:#22323e;
+  --trail-ink:#ff8a4c;
+  --mint:#5fd0a5;
+  --map:#59737f;
+}
+html:has(header[data-workspace]):has(.trail) body {font-family:var(--body);background:var(--color-bg);color:var(--color-text)}
+html:has(.trail) header[data-workspace] nav {height:72px}
+html:has(.trail) header nav > a > span:last-child {font:750 21px var(--heading)}
+html:has(.trail) header nav a[aria-current] {color:var(--trail-ink)!important;background:transparent!important;border-color:transparent!important;box-shadow:0 3px var(--accent);border-radius:0}
+html:has(.trail) header nav > a > span:first-child {--jh-rose:var(--accent);--color-surface:#101820;background:none!important;box-shadow:none!important}
+html:has(.trail) :is(a,button):focus-visible {outline:3px solid var(--trail-ink);outline-offset:3px}
+html:has(.trail) main,html:has(.trail) nav {max-width:1248px}
+.trail {font-size:14px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.trail :is(h1,h2,h3,strong) {font-family:var(--heading);letter-spacing:-.035em;font-weight:700;line-height:1.15}
+.trail h1 {font-size:clamp(28px,3vw,40px)}
+.trail h2 {font-size:24px}
+.trail h3 {font-size:20px}
+.trail button {cursor:pointer}
+.trail button:disabled {cursor:wait}
+.trail :is(a,button):hover:not(.apply) {color:var(--trail-ink)}
+.trail :is(a,button),.summit,.sources,.meta,.meta span,.matches-heading,.skills {display:flex;align-items:center;gap:8px}
+.trail svg {flex:none}
+.summit,.matches-heading {justify-content:space-between}
+.summit {position:relative;isolation:isolate;min-height:128px}
+.terrain {position:absolute;right:0;top:-32px;height:calc(100% + 48px);width:65%;color:color-mix(in srgb,var(--map) 35%,transparent);mask-image:linear-gradient(to right,transparent,#000 25%,#000 70%,transparent 96%);z-index:-1}
+.summit p {margin-top:8px;font-size:16px;color:var(--color-muted)}
+.summit b {color:var(--color-text)}
+.sync,.actions {display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--color-muted)}
+.trail .apply {background:var(--accent);color:#1b2024;border-radius:10px;padding:0 20px;min-height:40px;font-size:15px;font-weight:700;justify-content:center}
+.trail .apply:hover {background:#ffab7d}
+.sync .apply {min-height:44px}
+.sources {gap:24px;flex-wrap:wrap;font-size:13px;color:var(--color-muted)}
+.sources span {display:flex;align-items:center;gap:8px}
+.sources span:before {content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.sources .found:before {background:var(--mint)}
+.trail [role=alert],.sources .failed,.trail [role=alert] button {color:var(--trail-ink)}
+.trail p[role=alert] {margin-top:16px}
+.columns-trail {display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:32px;margin:32px 0}
+.matches-heading {margin-bottom:16px;min-height:32px}
+.matches-heading a,.notice :is(button,a),.match [role=alert] button {color:var(--trail-ink);font-weight:650}
+.matches-heading a:hover,.role a:hover,.notice a:hover {text-decoration:underline}
+.trail ol,.trail aside {display:grid;gap:16px;align-content:start}
+.trail-card {background:var(--color-surface);border:1px solid var(--color-border);border-radius:18px;padding:24px}
+.match {display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:24px;align-items:center}
+.meter {position:relative;display:grid;place-items:center;align-self:start;width:64px;height:64px;color:var(--mint)}
+.meter svg {position:absolute;inset:0;transform:rotate(-90deg);stroke:var(--color-border);stroke-width:4;fill:none}
+.meter circle+circle {stroke:currentColor;stroke-linecap:round}
+.meter strong {font-size:22px}
+.meter small {font-size:14px}
+.meta,.skills {flex-wrap:wrap;color:var(--color-muted);margin-top:8px}
+.meta {column-gap:16px}
+.meta b {color:var(--color-text);font-weight:550}
+.meta span {gap:4px}
+.meta svg {width:15px}
+.skills {font-size:13px}
+.skills span {color:var(--color-text);background:var(--color-surface-hover);border-radius:6px;padding:2px 8px}
+.actions .apply {width:100%}
+.actions button,.actions a:not(.apply) {min-height:32px;font-weight:600;gap:4px}
+.trail aside h2 {font-size:21px;margin-bottom:16px}
+.trail aside a {gap:16px;min-height:48px;font-size:15px}
+.trail aside strong {margin-left:auto;font-size:20px}
+.stop {position:relative}
+.stop span {display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--color-border);background:var(--color-bg);border-radius:50%;color:var(--color-muted)}
+.stop:is(.saved,.applied) span {color:var(--trail-ink);background:color-mix(in srgb,var(--accent) 11%,var(--color-surface));border-color:var(--trail-ink)}
+.stop.offer span {color:var(--mint);border-color:currentColor}
+.stop:not(.offer,.rejected):after {content:"";position:absolute;top:calc(50% + 16px);left:15px;height:16px;border-left:2px dashed var(--color-muted)}
+.stop.saved:after {border-left:2px solid var(--trail-ink)}
+.stop.rejected {margin-top:8px;border-top:1px solid var(--color-border);padding-top:16px;color:var(--color-muted)}
+.trail aside section+section a {gap:8px}
+.trail aside section+section svg:last-child {margin-left:auto;color:var(--color-muted)}
+.trail aside section+section a:first-of-type svg:first-child {color:var(--mint)}
+@media(max-width:1050px){
+  .columns-trail {grid-template-columns:minmax(0,1fr) 240px;gap:16px}
+  .trail-card {padding:16px}
+  .match {gap:16px}
+  html:has(.trail) nav > .hidden {display:none}
+  html:has(.trail) nav > .md\:hidden {display:flex}
+}
+@media(max-width:840px){
+  .columns-trail {grid-template-columns:1fr}
+  .terrain {width:52%}
+}
+@media(max-width:640px){
+  html:has(.trail) header[data-workspace] nav {height:60px}
+  .summit {align-items:flex-start;flex-direction:column;gap:16px;min-height:0}
+  .terrain {width:42%;height:84px;top:52px;mask-image:linear-gradient(to right,transparent,#000)}
+  .sync {flex-direction:row;gap:16px;flex-wrap:wrap}
+  .sources {margin-top:16px;gap:8px 16px;font-size:12px}
+  .columns-trail {margin-top:24px}
+  .trail h2 {font-size:21px}
+  .matches-heading a {font-size:13px;gap:4px}
+  .match {grid-template-columns:48px minmax(0,1fr);gap:16px 12px}
+  .meter {width:48px;height:48px}
+  .meter strong {font-size:17px}
+  .meter small {font-size:11px}
+  .trail h3 {font-size:18px}
+  .actions {grid-column:1/-1;flex-direction:row;justify-content:space-between;flex-wrap:wrap}
+  .actions .apply {width:auto;min-width:104px}
+  .actions button {min-height:40px}
+  .meta {gap:4px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  html:has(.trail) *,html:has(.trail) *::before,html:has(.trail) *::after {animation:none!important;transition:none!important}
+}

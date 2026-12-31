@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import "@fontsource-variable/bricolage-grotesque/index.css";
+import "@fontsource-variable/instrument-sans/index.css";
+import "./trail.css";
+import { Match, Sidebar, Terrain, Icon } from "./Trail";
 import Link from "next/link";
-import { Card } from "@/components/ui/Card";
-import { Horizon } from "@/components/layout/Horizon";
-import { Button } from "@/components/ui/Button";
 import { ToastContainer, useToast } from "@/components/ui/Toast";
-import { TopMatches } from "@/components/dashboard/TopMatches";
-import { MatchQualityBreakdown } from "@/components/dashboard/MatchQualityBreakdown";
-import { StatCardSkeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/components/auth/AuthContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import {
@@ -22,7 +20,7 @@ import {
 } from "@/lib/api";
 import { TaskPoller } from "@/lib/taskPoller";
 import { syncWarning } from "@/lib/syncWarning";
-import type { ScraperRun, DashboardStats, JobStatus, TopMatchItem } from "@/lib/types";
+import type { ScraperRun, DashboardStats, JobStatus } from "@/lib/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -32,14 +30,6 @@ interface DashStats {
   lastSync: string | null;
   warning: string | null;
 }
-
-const stageIcons = {
-  saved: "M6 21V5Q6 3 8 3H16Q18 3 18 5V21L12 17Z",
-  applied: "M3 10L21 3L14 21L11 13L3 10ZM11 13L21 3",
-  interview: "M3 4H17V14H9L5 18V14H3ZM20 9H22V20H19V23L15 20H10V18",
-  offer: "M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V21M7 21H17",
-  rejected: "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM9 9L15 15M15 9L9 15",
-};
 
 const SCORING_POLL_INTERVAL_MS = 2_000;
 const SCORING_POLL_TIMEOUT_MS = 90_000;
@@ -99,11 +89,6 @@ export default function DashboardPage() {
   const [syncing, setSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState("Requesting sync…");
   const [error, setError] = useState<string | null>(null);
-
-  // Search & Filter state for dashboard recommendations
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<"all" | "remoteok" | "yc_jobs">("all");
-  const [minScoreFilter, setMinScoreFilter] = useState<number | null>(null);
 
   const [scoring, setScoring] = useState<{
     total: number;
@@ -352,7 +337,7 @@ export default function DashboardPage() {
     }
   }
 
-  // Optimistic status update handler
+  // Confirmed status update handler
   const handleStatusChanged = useCallback((jobId: string, newStatus: JobStatus) => {
     setDashStats((prev) => {
       if (!prev) return prev;
@@ -360,7 +345,7 @@ export default function DashboardPage() {
       const counts = { ...prev.stage_counts };
       if (old && old !== newStatus) {
         if (counts[old] != null) counts[old]--;
-        if (counts[newStatus] != null) counts[newStatus]++;
+        counts[newStatus] = (counts[newStatus] ?? 0) + 1;
       }
       return {
         ...prev,
@@ -374,490 +359,54 @@ export default function DashboardPage() {
     addToast(`Job status updated to ${newStatus}.`, "success");
   }, [addToast]);
 
-  // Filtered top matches for quick exploration
-  const filteredMatches: TopMatchItem[] = useMemo(() => {
-    if (!dashStats?.top_matches) return [];
-    return dashStats.top_matches.filter((job) => {
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesQuery =
-          job.title.toLowerCase().includes(q) ||
-          job.company.toLowerCase().includes(q);
-        if (!matchesQuery) return false;
-      }
-      if (sourceFilter !== "all" && job.source !== sourceFilter) {
-        return false;
-      }
-      if (minScoreFilter !== null && job.match_score < minScoreFilter) {
-        return false;
-      }
-      return true;
-    });
-  }, [dashStats?.top_matches, searchQuery, sourceFilter, minScoreFilter]);
-
-  // Contextual personalized greeting
   const greetingName = user?.name ? user.name.split(" ")[0] : user?.email ? user.email.split("@")[0] : "there";
   const greeting = `${getTimeOfDayGreeting()}, ${greetingName}.`;
 
   return (
     <ProtectedRoute>
-      <div className="jh-dashboard">
-      <section className="jh-hero">
-        <Horizon />
-        <div className="jh-welcome">
-          <h1>{greeting}</h1>
-          <p>{dashStats ? `${dashStats.total_jobs} active listings · ${dashStats.scored_jobs} scored` : "Your job search dashboard"}</p>
-          <div className="flex flex-wrap gap-3 items-center">
-            <Button
-              onClick={handleSync}
-              loading={syncing || !!scoring}
-              disabled={syncing || !!scoring}
-              size="md"
-              className="jh-primary font-semibold gap-2"
-            >
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10A8 8 0 0 0 6 6L3 9M3 4V9H8M4 14A8 8 0 0 0 18 18L21 15M21 20V15H16"/></svg>
-              {syncing
-                ? syncStatus
-                : scoring
-                  ? `Scoring ${scoring.scored + scoring.failed}/${scoring.total}…`
-                  : "Sync Jobs"}
-            </Button>
-
-            <Link href="/jobs" className="text-sm font-semibold hover:underline">Browse all jobs →</Link>
+      <div className="trail">
+        <section className="summit">
+          <Terrain />
+          <div>
+            <h1>{greeting}</h1>
+            {dashStats && <p><b>{dashStats.total_jobs}</b> listings · <b>{dashStats.scored_jobs}</b> scored</p>}
           </div>
-        </div>
-      </section>
-      <div className="jh-health">
-        <span>{stats.lastSync ? `Last sync: ${formatRelative(stats.lastSync)}` : loading ? "Checking sources…" : "No recent sync"}</span>
-        {stats.sources.map(run => (
-          <span key={run.source} className={run.error ? "jh-fail" : "jh-ok"}>
-            {run.error ? "⚠" : "✓"} {run.source === "yc_jobs" ? "YC Jobs" : "RemoteOK"} · {run.error ? "Failed" : `${run.jobs_found} found, ${run.jobs_new} new`}
-          </span>
-        ))}
-      </div>
-
-      {dashStats && (
-        <Link href="/profile" className="jh-profile-link jh-panel flex flex-wrap justify-between items-center px-4 py-3 gap-2">
-          <span>{dashStats.has_work_country ? "Remote locations are compared with your work country." : "Set a work country to check remote locations alongside your match scores."}</span>
-          <strong>{dashStats.has_work_country ? "Edit candidate profile" : "Set up profile"} →</strong>
-        </Link>
-      )}
-
-      {stats.warning && !syncing && (
-        <div role="alert" className="jh-warning rounded-xl border p-4 text-sm"
-          style={{ color: "var(--color-gold)", borderColor: "currentColor" }}>
-          {stats.warning}
-        </div>
-      )}
-
-      {/* ── Error Banner if API fails ──────────────────────────────── */}
-      {error && (
-        <div
-          className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-          style={{ background: "rgba(239, 68, 68, 0.08)", borderColor: "rgba(239, 68, 68, 0.3)" }}
-        >
-          <div className="flex items-center gap-2">
-            <span style={{ color: "var(--color-red)" }}>⚠️</span>
-            <span style={{ color: "var(--color-red)", fontWeight: 600 }}>{error}</span>
+          <div className="sync">
+            <button className="apply" onClick={handleSync} disabled={syncing || !!scoring}>
+              <Icon name="sync"/>
+              {syncing ? syncStatus : scoring ? `Scoring ${scoring.scored + scoring.failed}/${scoring.total}…` : "Sync jobs"}
+            </button>
+            <span aria-live="polite">{stats.lastSync ? `Last sync: ${formatRelative(stats.lastSync)}` : loading ? "Checking sources…" : "No recent sync"}</span>
           </div>
-          <Button size="sm" variant="secondary" onClick={loadStats}>
-            Try Again
-          </Button>
+        </section>
+        <div className="sources">
+          {stats.sources.map(run => <span key={run.source} className={run.error ? "failed" : run.jobs_found ? "found" : ""}>
+            {run.source === "yc_jobs" ? "YC Jobs" : "RemoteOK"} · {run.error ? "Failed" : `${run.jobs_found} found · ${run.jobs_new} new`}
+          </span>)}
         </div>
-      )}
-
-      {/* Resume / AI Readiness Status Banner ──────────────────── */}
-      {!loading && stats.hasResume === false && (
-        <div
-          className="p-4 sm:p-5 rounded-xl border card-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          style={{
-            background: "linear-gradient(90deg, var(--color-surface) 0%, rgba(143, 23, 51, 0.15) 100%)",
-            borderColor: "var(--color-accent-border)",
-          }}
-        >
-          <div className="flex items-start gap-3.5">
-            <span className="p-2.5 rounded-lg text-xl flex-shrink-0" style={{ background: "rgba(143, 23, 51, 0.2)" }}>
-              ↥
-            </span>
-            <div>
-              <p className="font-bold text-sm sm:text-base" style={{ color: "var(--color-text)" }}>
-                AI Match Scoring Is Inactive
-              </p>
-              <p className="text-xs sm:text-sm mt-0.5 leading-relaxed" style={{ color: "var(--color-subtle)" }}>
-                Upload your resume once to unlock 0–100% fit scores, skill gap alerts, and personalized recommendations.
-              </p>
+        {stats.warning && !syncing && <p role="alert">{stats.warning}</p>}
+        <div className="columns-trail">
+          <section aria-busy={loading}>
+            <div className="matches-heading">
+              <h2>Top matches</h2>
+              <Link href="/jobs?scored=true">All scored jobs <Icon name="arrow"/></Link>
             </div>
-          </div>
-          <Link href="/resume" className="flex-shrink-0">
-            <Button size="md" className="w-full sm:w-auto font-semibold">
-              Upload Resume →
-            </Button>
-          </Link>
-        </div>
-      )}
-
-      {!loading && stats.hasResume === true && (
-        <div
-          className="px-4 py-2.5 rounded-lg border flex items-center justify-between text-xs"
-          style={{
-            background: "var(--color-surface)",
-            borderColor: "var(--color-border)",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full" style={{ background: "var(--color-green)" }} />
-            <span className="font-medium" style={{ color: "var(--color-text)" }}>
-              Resume Active · AI Matching Enabled
-            </span>
-            {stats.lastSync && (
-              <span className="hidden md:inline text-[0.7rem]" style={{ color: "var(--color-muted)" }}>
-                · Last Synced {formatRelative(stats.lastSync)}
-              </span>
-            )}
-          </div>
-          <Link href="/resume" className="font-semibold hover:underline" style={{ color: "var(--color-gold)" }}>
-            Manage Profile →
-          </Link>
-        </div>
-      )}
-
-      <section className="jh-panel jh-pipeline" aria-label="Application pipeline">
-        {(["saved", "applied", "interview", "offer", "rejected"] as const).map(stage => (
-          <Link key={stage} href={`/jobs?status=${stage}`}>
-            <span><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" strokeWidth="1.8" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
-              <path d={stageIcons[stage]} />
-            </svg>{stage}</span>
-            <strong>{dashStats?.stage_counts?.[stage] ?? (stage === "applied" ? dashStats?.applications_submitted : null) ?? "—"}</strong>
-          </Link>
-        ))}
-      </section>
-
-      {/* Search & Quick Filters for Dashboard ─────────────────── */}
-      {dashStats && dashStats.top_matches.length > 0 && (
-        <div
-          className="jh-tools p-3 sm:p-4 rounded-xl border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
-          style={{ background: "var(--color-surface)", borderColor: "var(--color-border)" }}
-        >
-          {/* Search Input */}
-          <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style={{ color: "var(--color-muted)" }}>
-              ⌕
-            </span>
-            <input
-              type="text"
-              aria-label="Search top matches" placeholder="Search top matches…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs"
-              style={{
-                background: "var(--color-bg)",
-                border: "1px solid var(--color-border)",
-                color: "var(--color-text)",
-              }}
-            />
-          </div>
-
-          {/* Quick Filter Chips */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              onClick={() => {
-                setSourceFilter("all");
-                setMinScoreFilter(null);
-                setSearchQuery("");
-              }}
-              className="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors"
-              style={{
-                background: sourceFilter === "all" && minScoreFilter === null ? "var(--color-surface-hover)" : "transparent",
-                color: sourceFilter === "all" && minScoreFilter === null ? "var(--color-text)" : "var(--color-subtle)",
-                border: "1px solid var(--color-border)",
-              }}
-            >
-              All
-            </button>
-            <button
-              onClick={() => setMinScoreFilter(minScoreFilter === 80 ? null : 80)}
-              className="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors"
-              style={{
-                background: minScoreFilter === 80 ? "rgba(34, 197, 94, 0.15)" : "transparent",
-                color: minScoreFilter === 80 ? "var(--color-green)" : "var(--color-subtle)",
-                border: "1px solid var(--color-border)",
-              }}
-            >
-              ≥ 80% Match
-            </button>
-            <button
-              onClick={() => setSourceFilter(sourceFilter === "remoteok" ? "all" : "remoteok")}
-              className="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors"
-              style={{
-                background: sourceFilter === "remoteok" ? "var(--color-surface-hover)" : "transparent",
-                color: sourceFilter === "remoteok" ? "var(--color-text)" : "var(--color-subtle)",
-                border: "1px solid var(--color-border)",
-              }}
-            >
-              RemoteOK
-            </button>
-            <button
-              onClick={() => setSourceFilter(sourceFilter === "yc_jobs" ? "all" : "yc_jobs")}
-              className="px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors"
-              style={{
-                background: sourceFilter === "yc_jobs" ? "var(--color-surface-hover)" : "transparent",
-                color: sourceFilter === "yc_jobs" ? "var(--color-text)" : "var(--color-subtle)",
-                border: "1px solid var(--color-border)",
-              }}
-            >
-              YC Jobs
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Recommended Jobs (Centerpiece) + Match Quality ───────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-        <div className="lg:col-span-8 min-w-0">
-          <TopMatches
-            matches={filteredMatches}
-            loading={loading}
-            hasResume={stats.hasResume ?? false}
-            onStatusChanged={handleStatusChanged}
-            onStatusError={(msg) => addToast(msg, "error")}
-          />
-        </div>
-
-        <div className="lg:col-span-4 min-w-0">
-          <MatchQualityBreakdown
-            breakdown={dashStats?.quality_breakdown ?? null}
-            loading={loading}
-            hasResume={stats.hasResume ?? false}
-          />
+            {error ? <div className="trail-card notice" role="alert">{error} <button onClick={loadStats}>Retry dashboard</button></div>
+              : loading || !dashStats ? <div className="trail-card notice" role="status">Loading your matches…</div>
+              : dashStats.top_matches.length ? (
+                <ol>{dashStats.top_matches.map(item =>
+                  <Match key={item.id} item={item} changed={handleStatusChanged} />
+                )}</ol>
+              ) : <div className="trail-card notice">
+                {stats.hasResume === false ? <Link href="/resume">Upload your resume to see ranked matches →</Link>
+                  : !dashStats.total_jobs ? "Click Sync jobs above to find your first listings."
+                  : <Link href="/jobs">No matches scored yet. Open Jobs to score a listing →</Link>}
+              </div>}
+          </section>
+          {dashStats && <Sidebar stats={dashStats} resume={stats.hasResume}/>}
         </div>
       </div>
-
-      {/* Discovery & Scoring Key Metrics ──────────────────────── */}
-      <div>
-        <p
-          className="text-xs uppercase tracking-wider font-semibold mb-3"
-          style={{ color: "var(--color-muted)" }}
-        >
-          Overview & Metrics
-        </p>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {loading ? (
-            <>
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-            </>
-          ) : (
-            <>
-              <StatCard
-                label="Total Jobs"
-                value={dashStats ? String(dashStats.total_jobs) : "—"}
-                icon="◫"
-                href="/jobs"
-                sub="RemoteOK + YC"
-              />
-              <StatCard
-                label="Scored Jobs"
-                value={dashStats ? String(dashStats.scored_jobs) : "—"}
-                icon="✓"
-                href="/jobs?scored=true"
-                sub="Evaluated by Gemini"
-              />
-              <StatCard
-                label="Average Match"
-                value={
-                  !stats.hasResume
-                    ? "—"
-                    : dashStats?.average_match_score != null
-                      ? `${dashStats.average_match_score}%`
-                      : "—"
-                }
-                icon="◎"
-                valueColor={dashStats?.average_match_score && dashStats.average_match_score >= 70 ? "var(--color-green)" : undefined}
-                sub={!stats.hasResume ? "Upload Resume" : "Overall candidate fit"}
-              />
-              <StatCard
-                label="Top Match"
-                value={
-                  !stats.hasResume
-                    ? "—"
-                    : dashStats?.best_match_score != null
-                      ? `${dashStats.best_match_score}%`
-                      : "—"
-                }
-                icon="✦"
-                valueColor="var(--color-green)"
-                href={
-                  !stats.hasResume
-                    ? "/resume"
-                    : dashStats?.top_matches[0]?.id
-                      ? `/jobs/${dashStats.top_matches[0].id}`
-                      : undefined
-                }
-                sub={
-                  !stats.hasResume
-                    ? "Upload Resume"
-                    : (dashStats?.top_matches[0]?.company ?? "Highest relevance")
-                }
-              />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Quick Actions ────────────────────────────────────────── */}
-      <div>
-        <p
-          className="text-xs uppercase tracking-wider font-semibold mb-3"
-          style={{ color: "var(--color-muted)" }}
-        >
-          Tools & Workflows
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <QuickAction
-            href="/jobs"
-            icon="⌕"
-            label="Browse All Jobs"
-            desc="Filter by source, scored status, and keyword"
-          />
-          <QuickAction
-            href="/resume"
-            icon="↥"
-            label="Manage Resume & Skills"
-            desc="Update profile for fresh AI match scores"
-          />
-          <QuickAction
-            href="/resume-review"
-            icon="✎"
-            label="Resume Gap Analyzer"
-            desc="Deep-dive analysis against any job description"
-          />
-        </div>
-      </div>
-
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
-      </div>
     </ProtectedRoute>
-  );
-}
-
-// ── Sub-components ─────────────────────────────────────────────────────────────
-
-function StatCard({
-  label,
-  value,
-  icon,
-  href,
-  valueColor,
-  sub,
-}: {
-  label: string;
-  value: string;
-  icon: string;
-  href?: string;
-  valueColor?: string;
-  sub?: string;
-}) {
-  const inner = (
-    <Card padding="md" hoverable={!!href} className="h-full card-interactive border" style={{ borderColor: "var(--color-border)" }}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p
-            style={{
-              color: "var(--color-muted)",
-              fontSize: "0.6875rem",
-              textTransform: "uppercase",
-              letterSpacing: "0.06em",
-              fontWeight: 600,
-            }}
-            className="truncate"
-          >
-            {label}
-          </p>
-          <p
-            style={{
-              fontSize: "1.6rem",
-              fontWeight: 800,
-              color: valueColor ?? "var(--color-text)",
-              lineHeight: 1.15,
-              marginTop: "0.3rem",
-            }}
-            className="truncate"
-          >
-            {value}
-          </p>
-          {sub && (
-            <p
-              style={{
-                color: "var(--color-subtle)",
-                fontSize: "0.72rem",
-                marginTop: "0.25rem",
-              }}
-              className="truncate"
-            >
-              {sub}
-            </p>
-          )}
-        </div>
-        <span className="text-xl sm:text-2xl opacity-70 flex-shrink-0">{icon}</span>
-      </div>
-    </Card>
-  );
-
-  if (href)
-    return (
-      <Link href={href} className="block transition-transform hover:-translate-y-0.5">
-        {inner}
-      </Link>
-    );
-  return inner;
-}
-
-function QuickAction({
-  href,
-  icon,
-  label,
-  desc,
-}: {
-  href: string;
-  icon: string;
-  label: string;
-  desc: string;
-}) {
-  return (
-    <Link href={href} className="block transition-transform hover:-translate-y-0.5">
-      <Card
-        padding="md"
-        hoverable
-        className="flex items-center gap-3.5 cursor-pointer card-interactive h-full border"
-        style={{ borderColor: "var(--color-border)" }}
-      >
-        <span className="text-2xl flex-shrink-0 opacity-80">{icon}</span>
-        <div className="min-w-0">
-          <p
-            style={{
-              fontWeight: 700,
-              fontSize: "0.875rem",
-              color: "var(--color-text)",
-            }}
-            className="truncate"
-          >
-            {label}
-          </p>
-          <p
-            style={{
-              fontSize: "0.75rem",
-              color: "var(--color-subtle)",
-              marginTop: "0.15rem",
-            }}
-            className="truncate"
-          >
-            {desc}
-          </p>
-        </div>
-      </Card>
-    </Link>
   );
 }

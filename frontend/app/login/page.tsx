@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
+import { AuthWelcomeImage } from "@/components/auth/AuthWelcomeImage";
 import { GOOGLE_AUTH_URL } from "@/lib/api";
 
 function LoginContent() {
@@ -106,6 +107,7 @@ function LoginContent() {
         borderColor: "var(--color-border)",
       }}
     >
+      {step === "email" && <AuthWelcomeImage />}
       <div className="mb-6">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight mb-1.5" style={{ color: "var(--color-text)" }}>
           {step === "email" ? "Sign In / Register" : "Enter Verification Code"}
