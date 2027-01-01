@@ -104,6 +104,79 @@ def existing_active_jobs(db: Session) -> list[Job]:
 # Test Suites
 # ---------------------------------------------------------------------------
 
+@pytest.mark.parametrize(("title", "description", "expected"), [
+    ("SWE II", "New graduates are welcome to apply.", True),
+    ("Developer", "This is an entry-level role.", True),
+    ("Jr. Developer", "", True),
+    ("International Sales", "Mentoring junior employees", False),
+    ("Senior Developer", "Prior internships welcome", False),
+    ("Internal Tools", "Graduate degree required", False),
+    ("Developer", "Experience with previous internships required.", False),
+])
+def test_remoteok_career_signals(title: str, description: str, expected: bool) -> None:
+    record = {"position": title, "description": description}
+    assert RemoteOKScraper()._is_relevant(record) is expected
+
+
+def test_remoteok_tagged_feeds_and_deduplication() -> None:
+    def listing(slug: str, title: str, days: int) -> dict[str, str]:
+        return dict(slug=slug, position=title, company="Example", url=f"https://remoteok.com/{slug}",
+                    description="Build software for a growing team of engineers and designers.",
+                    date=(datetime.now(UTC) - timedelta(days=days)).isoformat())
+
+    notice = {"legal": "notice"}
+    junior = listing("one", "Jr. Developer", 1)
+    senior = listing("two", "Senior Developer", 2)
+    feeds = [
+        [notice, senior],
+        [notice, junior, dict(senior, tags=["junior"]), listing("old", "Intern", 180)],
+        [notice, junior, listing("new", "Design Intern", 2)],
+    ]
+    with patch.object(RemoteOKScraper, "_read_feed", side_effect=feeds):
+        result = RemoteOKScraper().run()
+    assert [j.title for j in result.jobs] == ["Jr. Developer", "Design Intern"]
+    assert not result.is_suspicious
+
+
+def test_remoteok_partial_feed_retains_valid_results_without_aging() -> None:
+    record = dict(position="Junior Developer", company="Corp", url="https://remoteok.com/1",
+                  description="Build software for a growing team of engineers and designers.")
+    feeds = [[{"legal": "notice"}, record], httpx.ReadTimeout("timeout"), []]
+    with patch.object(RemoteOKScraper, "_read_feed", side_effect=feeds):
+        result = RemoteOKScraper().run()
+    assert len(result.jobs) == 1
+    assert result.is_suspicious and "junior" in result.warnings[0]
+
+
+@pytest.mark.parametrize("extra", [[], [None], [{"position": "Intern", "date": "bad"}], [{"legal": "notice"}]])
+def test_remoteok_tag_feed_coverage(extra: list[object]) -> None:
+    notice = {"legal": "notice"}
+    job = dict(position="Junior Developer", company="Corp", url="https://remoteok.com/1",
+               description="Build software for a growing team of engineers and designers.")
+    with patch.object(RemoteOKScraper, "_read_feed", side_effect=[[notice, job], extra, [notice]]):
+        result = RemoteOKScraper().run()
+    assert len(result.jobs) == 1
+    assert result.is_suspicious == (extra != [notice])
+
+
+def test_yc_partial_page_and_duplicate_detail_links() -> None:
+    page = MagicMock()
+    links = ["/jobs/v2", "/jobs/12?ref=jobs", "/jobs/12/", "/jobs/13"]
+    anchors = [MagicMock() for _ in links]
+    for anchor, href in zip(anchors, links, strict=True):
+        anchor.get_attribute.return_value = href
+    page.locator.return_value.all.return_value = anchors
+    job = JobUpsertData(title="Developer", company="Corp", source="yc_jobs",
+                        url="https://www.workatastartup.com/jobs/12",
+                        description="A sufficiently detailed job card for the developer position.")
+    scraper = YCJobsScraper()
+    with patch.object(scraper, "_extract_from_anchor", side_effect=[None, job, None]):
+        result = scraper._extract_jobs(page)
+    assert result.jobs == [job]
+    assert result.is_suspicious and result.details["missed"] == 1
+    assert result.details["detail_links"] == 2
+
+
 class TestRemoteOKScraper:
 
     def test_successful_remoteok_scrape(self) -> None:
@@ -392,6 +465,19 @@ class TestScraperServiceLifecycleSafety:
             db.refresh(j)
             assert j.missing_sync_count == 0
             assert j.expired_at is None
+
+    def test_filtered_remoteok_zero_does_not_expire_active_jobs(
+        self, scraper_service: ScraperService, existing_active_jobs: list[Job], db: Session
+    ) -> None:
+        remote = RemoteOKScraper()
+        result = ScraperResult(source="remoteok", details={"total_raw": 101, "skipped_keyword": 100})
+        with patch.object(remote, "run", return_value=result):
+            run, _ = scraper_service._run_one(remote)
+        assert run.error and "empty scrape" in run.error
+        for job in existing_active_jobs:
+            db.refresh(job)
+            assert job.missing_sync_count == 0
+            assert job.expired_at is None
 
     def test_consecutive_missing_syncs_expire_job_only_on_healthy_scrapes(
         self, scraper_service: ScraperService, existing_active_jobs: list[Job], db: Session

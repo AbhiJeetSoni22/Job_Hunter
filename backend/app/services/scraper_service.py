@@ -281,17 +281,7 @@ class ScraperService:
         if len(result.jobs) == 0:
             active_count = self._job_service.count_active_jobs(source)
             if active_count > 0:
-                # Source-specific heuristic:
-                # If RemoteOK API returned plenty of raw jobs (>1) but 0 matched the strict internship keyword filter,
-                # the scrape itself was healthy and trustworthy (genuine 0 matches).
-                total_raw = result.details.get("total_raw", 0)
-                if source == "remoteok" and total_raw > 1:
-                    logger.info(
-                        "RemoteOK returned %d raw listings but 0 keyword matches; deemed trustworthy.",
-                        total_raw,
-                    )
-                    return True, None
-
+                # A filtered feed cannot prove all previous listings disappeared.
                 return (
                     False,
                     f"Suspicious empty scrape: source '{source}' returned 0 jobs while "

@@ -1,19 +1,4 @@
-"""
-YC Jobs scraper — Phase 3A (locator-only rewrite).
-
-Source  : Work at a Startup — https://www.workatastartup.com/jobs
-Method  : Playwright headless Chromium, pure locators — NO evaluate/JS injection.
-
-Card discovery strategy
-───────────────────────
-1. Find all <a href^="/jobs/NNN"> links (digit IDs only, skips nav links).
-2. For each unique job href, walk up the DOM using .locator() until we reach
-an ancestor that also contains an <a href^="/companies/"> sibling.
-3. That ancestor is the job card.  We track cards by their job href to avoid
-duplicate processing.
-4. Extract title, company, location, description, posted_at from each card
-using Playwright locators only.
-"""
+"""Collect YC job cards from both whole-card links and legacy title links."""
 
 import asyncio
 import logging
@@ -50,7 +35,8 @@ LAZY_LOAD_WAIT_MS      = 500
 MIN_DESCRIPTION_LENGTH = 30
 
 # Regex: only real job detail links  /jobs/12345
-JOB_HREF_RE = re.compile(r"^/jobs/\d+$")
+JOB_LINK_SELECTOR = ", ".join(f"a[href^='/jobs/{digit}']" for digit in range(10))
+JOB_HREF_RE = re.compile(r"^/jobs/([0-9]+)/?(?:[?#].*)?$")
 
 
 class YCJobsScraper(BaseScraper):
@@ -92,7 +78,8 @@ class YCJobsScraper(BaseScraper):
 
                 # Wait for job links to appear
                 try:
-                    page.wait_for_selector("a[href^='/jobs/']", timeout=CARD_WAIT_MS)
+                    # Navigation links such as /jobs/v2 can render before the listings.
+                    page.wait_for_selector(JOB_LINK_SELECTOR, state="attached", timeout=CARD_WAIT_MS)
                     logger.info("YCJobsScraper: job links detected in DOM")
                 except PlaywrightTimeoutError as exc:
                     logger.warning(
@@ -105,14 +92,7 @@ class YCJobsScraper(BaseScraper):
 
                 self._scroll_to_bottom(page)
 
-                jobs = self._extract_jobs(page)
-                logger.info("YCJobsScraper: extracted %d valid jobs", len(jobs))
-                return ScraperResult(
-                    source=self.source,
-                    jobs=jobs,
-                    success=True,
-                    details={"count": len(jobs)},
-                )
+                return self._extract_jobs(page)
 
             finally:
                 browser.close()
@@ -120,33 +100,35 @@ class YCJobsScraper(BaseScraper):
 
                 # ── Core extraction ────────────────────────────────────────────────────
 
-    def _extract_jobs(self, page: Page) -> list[JobUpsertData]:
+    def _extract_jobs(self, page: Page) -> ScraperResult:
         """
         Parse unique numeric job links in both whole-card and legacy layouts.
         """
-            # All job-detail links on page
+        # Ignore navigation links and retry duplicates if the first anchor was incomplete.
         job_anchors = page.locator("a[href^='/jobs/']").all()
         logger.info("YCJobsScraper: found %d raw job anchor(s)", len(job_anchors))
 
-        seen_hrefs: set[str] = set()
+        detail_ids: set[str] = set()
+        parsed_ids: set[str] = set()
         results: list[JobUpsertData] = []
         skipped_missing = skipped_short = skipped_error = 0
+        unreadable = 0
 
         for anchor in job_anchors:
             try:
                 href = anchor.get_attribute("href") or ""
             except Exception:
+                unreadable += 1
                 continue
 
-                # Only exact /jobs/NNN paths
-            if not JOB_HREF_RE.match(href):
+            match = JOB_HREF_RE.fullmatch(href)
+            if not match:
                 continue
-
-            if href in seen_hrefs:
+            job_id = match.group(1)
+            detail_ids.add(job_id)
+            if job_id in parsed_ids:
                 continue
-            seen_hrefs.add(href)
-
-            job_url = f"{BASE_URL}{href}"
+            job_url = f"{BASE_URL}/jobs/{job_id}"
 
             try:
                 job = self._extract_from_anchor(anchor, job_url)
@@ -169,6 +151,7 @@ class YCJobsScraper(BaseScraper):
                 skipped_short += 1
                 continue
 
+            parsed_ids.add(job_id)
             results.append(job)
 
         logger.info(
@@ -180,13 +163,24 @@ class YCJobsScraper(BaseScraper):
             len(job_anchors),
         )
 
-        if len(job_anchors) > 0 and len(results) == 0:
+        if not results:
             raise RuntimeError(
                 f"YCJobsScraper parser failure: detected {len(job_anchors)} job anchors but "
                 "failed to parse any valid jobs. Page structure may have changed."
             )
 
-        return results
+        # Only a complete parse can count as evidence that older listings vanished.
+        missed = len(detail_ids - parsed_ids)
+        warnings: list[str] = []
+        if missed or unreadable:
+            warnings.append(
+                f"Partial YC page: parsed {len(results)}/{len(detail_ids)} unique jobs, "
+                f"{unreadable} unreadable links. Missing jobs were not aged."
+            )
+        return ScraperResult(
+            source=self.source, jobs=results, warnings=warnings, is_suspicious=bool(warnings),
+            details={"count": len(results), "detail_links": len(detail_ids), "missed": missed},
+        )
 
     def _extract_from_anchor(self, anchor: Locator, job_url: str) -> JobUpsertData | None:
         """Read the job link itself first, then fall back to legacy cards."""

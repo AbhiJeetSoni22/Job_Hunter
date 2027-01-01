@@ -31,7 +31,7 @@ Rate limiting:
 
 import logging
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
 from typing import Any, cast
 
@@ -55,21 +55,20 @@ USER_AGENT = (
 # Request timeout: connect 10s, read 30s (API can be slow)
 TIMEOUT = httpx.Timeout(connect=10.0, read=30.0, write=10.0, pool=10.0)
 
-# Keyword filter — only ingest jobs relevant to internships / entry-level roles.
-# Matching is case-insensitive against the position string and tags.
-INTERNSHIP_KEYWORDS: frozenset[str] = frozenset({
-    "intern",
-    "internship",
-    "junior",
-    "entry level",
-    "entry-level",
-    "graduate",
-    "new grad",
-    "fresher",
-    "Backend Intern",
-    "Node.js Intern",
-    "Software Engineer Intern"
-})
+# Avoid substring matches such as "internal" and "international".
+EARLY_CAREER = re.compile(
+    r"\b(?:interns?|internships?|junior|jr|entry[\s-]+level|graduates?|new[\s-]+grads?|"
+    r"freshers?|early[\s-]+career|apprenticeships?|apprentice|trainee)\b", re.I,
+)
+SENIOR_TITLE = re.compile(r"\b(?:sr|senior|lead|principal|director|head of|staff engineer|vp)\b", re.I)
+# Incidental mentions of mentoring juniors or prior internships don't qualify.
+ENTRY_INVITATION = re.compile(
+    r"\b(?:new graduates?|recent graduates?|new grads?|freshers?)\s+"
+    r"(?:(?:are\s+)?(?:welcome\b|encouraged to apply\b)|may apply\b)"
+    r"|\bthis is an? (?:entry[- ]level|junior) (?:role|position|opportunity)\b", re.I,
+)
+# Tag feeds can surface much older posts than the main rolling feed.
+TAG_MAX_AGE = timedelta(days=30)
 
 # Minimum description length — skip jobs that are clearly malformed/empty
 MIN_DESCRIPTION_LENGTH = 50
@@ -118,10 +117,7 @@ class RemoteOKScraper(BaseScraper):
     """
     Fetches internship-relevant job listings from the RemoteOK public API.
 
-    Filtering strategy:
-      Only jobs that contain at least one INTERNSHIP_KEYWORDS match (in the
-      position title or tags list) are normalised and returned. All other jobs
-      are counted as skipped but do not cause errors.
+    Check titles, tags and explicit invitations for early-career applicants.
 
     Error handling:
       - A malformed individual job record is logged and skipped.
@@ -145,34 +141,18 @@ class RemoteOKScraper(BaseScraper):
         """
         logger.info("RemoteOKScraper: starting fetch from %s", API_URL)
 
-        raw_records = self._fetch()
-        logger.info(
-            "RemoteOKScraper: fetched %d raw records (includes legal notice)",
-            len(raw_records),
-        )
-
-        jobs, counts = self._normalise_all(raw_records)
-        logger.info(
-            "RemoteOKScraper: normalised %d internship-relevant jobs",
-            len(jobs),
-        )
-
-        # Distinguish empty raw payload from 0 keyword matches.
-        # RemoteOK always returns legal notice + 50-500 listings.
-        # If raw_records has <= 1 item, the API returned empty/truncated data.
-        is_suspicious = len(raw_records) <= 1
         warnings: list[str] = []
-        if is_suspicious:
-            warnings.append(
-                f"RemoteOK API returned only {len(raw_records)} records (expected dozens or hundreds)."
-            )
-
+        raw_records = self._fetch(warnings)
+        jobs, counts = self._normalise_all(raw_records)
+        if counts["skipped_missing"] or counts["skipped_malformed"]:
+            warnings.append("RemoteOK returned incomplete listings; missing jobs were not aged.")
+        logger.info("RemoteOK: raw=%d kept=%d exclusions=%s", len(raw_records), len(jobs), counts)
         return ScraperResult(
             source=self.source,
             jobs=jobs,
             success=True,
             warnings=warnings,
-            is_suspicious=is_suspicious,
+            is_suspicious=bool(warnings),
             details={
                 "total_raw": len(raw_records),
                 "matching": len(jobs),
@@ -182,7 +162,7 @@ class RemoteOKScraper(BaseScraper):
 
     # ── Private: HTTP fetch ────────────────────────────────────────────────
 
-    def _fetch(self) -> list[dict]:  # type: ignore[type-arg]
+    def _fetch(self, warnings: list[str]) -> list[dict]:  # type: ignore[type-arg]
         """
         Perform the HTTP GET to RemoteOK API.
 
@@ -196,20 +176,45 @@ class RemoteOKScraper(BaseScraper):
             ValueError if response is not a JSON array.
         """
         with httpx.Client(timeout=TIMEOUT) as client:
-            response = client.get(
-                API_URL,
-                headers={
-                    "User-Agent": USER_AGENT,
-                    "Accept": "application/json",
-                },
-                follow_redirects=True,
-            )
+            records = self._read_feed(client, API_URL)
+            if len(records) <= 1:
+                warnings.append("RemoteOK general feed returned no usable batch.")
+            cutoff = datetime.now(UTC) - TAG_MAX_AGE
+            for tag in ("junior", "internship"):
+                try:
+                    extra = self._read_feed(client, f"{API_URL}?tags={tag}")
+                except (httpx.HTTPError, ValueError) as exc:
+                    # Keep healthy results but do not expire jobs on incomplete coverage.
+                    warnings.append(f"RemoteOK {tag} feed failed ({type(exc).__name__}).")
+                    continue
+                # A legal notice alone is a valid zero. An empty array or an
+                # unreadable post cannot establish whether older jobs vanished.
+                incomplete = not extra
+                for record in extra:
+                    if not isinstance(record, dict):
+                        incomplete = True
+                        continue
+                    if self._is_notice(record):
+                        continue
+                    posted = self._parse_posted_at(record, str(record.get("slug", "")))
+                    if posted is None:
+                        incomplete = True
+                    elif posted >= cutoff:
+                        records.append(record)
+                if incomplete:
+                    warnings.append(f"RemoteOK {tag} feed incomplete; missing jobs were not aged.")
+            return records
 
-        logger.debug(
-            "RemoteOKScraper: HTTP %s from %s",
-            response.status_code, API_URL,
+    @staticmethod
+    def _is_notice(record: dict[str, Any]) -> bool:
+        return "position" not in record and ("legal" in record or "metadata" in record)
+
+    @staticmethod
+    def _read_feed(client: httpx.Client, url: str) -> list[dict[str, Any]]:
+        response = client.get(
+            url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            follow_redirects=True,
         )
-
         response.raise_for_status()
 
         data = response.json()
@@ -229,7 +234,7 @@ class RemoteOKScraper(BaseScraper):
         """
         Filter, validate, and normalise all raw API records.
 
-        - Skips the legal notice dict (no 'slug' key).
+        - Skips the legal notice, accepting valid listings without a slug.
         - Skips records missing required fields.
         - Skips records not matching internship keywords.
         - Skips records with descriptions too short to be useful.
@@ -244,13 +249,20 @@ class RemoteOKScraper(BaseScraper):
         skipped_keyword = 0
         skipped_malformed = 0
 
+        seen: set[str] = set()
         for record in records:
-            # Skip the legal notice (first element — no 'slug')
-            if "slug" not in record:
+            if not isinstance(record, dict):
+                skipped_malformed += 1
+                continue
+            if self._is_notice(record):
                 skipped_legal += 1
                 continue
 
-            job = self._normalise_one(record)
+            try:
+                job = self._normalise_one(record)
+            except (AttributeError, TypeError, ValueError):
+                skipped_malformed += 1
+                continue
 
             if job is None:
                 skipped_missing += 1
@@ -269,7 +281,9 @@ class RemoteOKScraper(BaseScraper):
                 skipped_malformed += 1
                 continue
 
-            results.append(job)
+            if job.url not in seen:
+                seen.add(job.url)
+                results.append(job)
 
         counts = {
             "skipped_legal": skipped_legal,
@@ -388,7 +402,7 @@ class RemoteOKScraper(BaseScraper):
         if epoch_raw:
             try:
                 return datetime.fromtimestamp(int(epoch_raw), tz=UTC)
-            except (ValueError, OSError, OverflowError) as exc:
+            except (TypeError, ValueError, OSError, OverflowError) as exc:
                 logger.debug(
                     "RemoteOKScraper: could not parse epoch '%s' for %s: %s",
                     epoch_raw, slug, exc,
@@ -409,16 +423,10 @@ class RemoteOKScraper(BaseScraper):
         return None
 
     def _is_relevant(self, record: dict) -> bool:  # type: ignore[type-arg]
-        """
-        Return True if this job matches at least one internship keyword.
-
-        Checks both the position title and the tags array.
-        Matching is case-insensitive.
-        """
-        position: str = (record.get("position") or "").lower()
-        tags: list[str] = [str(t).lower() for t in (record.get("tags") or [])]
-
-        # Build a single searchable string from all text fields
-        searchable = position + " " + " ".join(tags)
-
-        return any(keyword in searchable for keyword in INTERNSHIP_KEYWORDS)
+        title = record.get("position") or ""
+        if SENIOR_TITLE.search(title):
+            return False
+        tags = record.get("tags") or []
+        if EARLY_CAREER.search(title) or any(EARLY_CAREER.fullmatch(str(tag).strip()) for tag in tags):
+            return True
+        return bool(ENTRY_INVITATION.search(_strip_html(record.get("description") or "")))
