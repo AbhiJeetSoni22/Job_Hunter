@@ -17,11 +17,13 @@ import uuid
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
+from app.models.candidate_profile import CandidateProfile
 from app.models.job import Job
 from app.models.user_job import UserJob
 from app.schemas.dashboard import DashboardStats, MatchQualityBreakdown, TopMatchItem
-from app.services.eligibility import location_check, remote_region, work_country
+from app.services.eligibility import location_check, remote_region
 from app.services.match_service import recommendation_label
+from app.services.requirements import compare_requirements
 
 TOP_MATCHES_LIMIT = 5
 
@@ -79,8 +81,9 @@ class DashboardService:
             .where(Job.expired_at.is_(None))
         ).one()
 
-        country = work_country(self.db, uid)
-        top_matches = self._get_top_matches(uid, country)
+        profile = self.db.get(CandidateProfile, uid)
+        country = profile.work_country if profile else None
+        top_matches = self._get_top_matches(uid, profile)
         average = (
             round(float(aggregates.average_match_score), 1)
             if aggregates.average_match_score is not None
@@ -112,7 +115,7 @@ class DashboardService:
 
     # ── Private helpers ───────────────────────────────────────────────────
 
-    def _get_top_matches(self, user_id: uuid.UUID, country: str | None) -> list[TopMatchItem]:
+    def _get_top_matches(self, user_id: uuid.UUID, profile: CandidateProfile | None) -> list[TopMatchItem]:
         """
         Top 5 scored jobs for this user, sorted descending by match_score.
         Unscored jobs (match_score IS NULL) are excluded.
@@ -121,6 +124,7 @@ class DashboardService:
             select(
                 Job.id,
                 Job.title,
+                Job.description,
                 remote_region().label("region"),
                 Job.company,
                 UserJob.match_score,
@@ -136,7 +140,8 @@ class DashboardService:
         return [
             TopMatchItem(
                 id=row.id,
-                location_check=location_check(country, row.region),
+                location_check=location_check(profile.work_country if profile else None, row.region),
+                requirements=compare_requirements(row.description, profile),
                 title=row.title,
                 company=row.company,
                 match_score=row.match_score,

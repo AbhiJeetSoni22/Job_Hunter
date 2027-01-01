@@ -44,10 +44,67 @@ class TestListJobs:
         assert page.jobs[0].location_check.status == "match"
         assert job_service.list_jobs(eligibility="review").total == 1
         assert job_service.list_jobs(eligibility="review", search="Acme").total == 0
-        for value in (None, "Remote", "Seattle, WA", "Remote (US) / Remote (IN)", "Remote (ZZ)"):
+        for entry in ("Remote (US) / Remote (IN)", "Remote (IN, GB)", "Remote (Worldwide)"):
+            sample_job.location = entry
+            job_service.db.flush()
+            assert job_service.list_jobs(eligibility="match").total == 1
+            assert job_service.get_job(sample_job.id).location_check.status == "match"
+        sample_job.location = "Remote (US, CA)"
+        job_service.db.flush()
+        assert job_service.list_jobs(eligibility="review").total == 2
+        for value in (None, "Remote", "Seattle, WA", "Remote (ZZ)"):
             sample_job.location = value
             job_service.db.flush()
             assert job_service.list_jobs(eligibility="unknown").total == 1
+
+    @pytest.mark.parametrize(("location", "expected", "code"), [
+        ("Not remote (IN)", "unknown", None),
+        ("Non-remote (IN)", "unknown", None),
+        ("London (GB) / Remote (IN)", "match", "IN"),
+        ("Bengaluru (IN) / Remote (GB)", "review", "GB"),
+        ("London (GB) / Remote (US) / Remote (IN)", "match", None),
+        ("London (GB) / Remote (IN, ZZ)", "unknown", None),
+    ])
+    def test_remote_option_is_independent_of_office_and_negation(
+        self, job_service, sample_job, location, expected, code,
+    ):
+        from app.models.candidate_profile import CandidateProfile
+
+        sample_job.location = location
+        job_service.db.add(CandidateProfile(user_id=job_service.user_id, work_country="IN"))
+        job_service.db.flush()
+        check = job_service.get_job(sample_job.id).location_check
+        assert check.status == expected
+        assert check.remote_country == code
+        for category in ("match", "review", "unknown"):
+            page = job_service.list_jobs(eligibility=category)
+            assert page.total == int(category == expected)
+            if page.total:
+                assert page.jobs[0].location_check == check
+
+    def test_upgrade_card_and_compare_per_account(self, job_service, sample_job, db):
+        from datetime import date
+
+        from app.models.candidate_profile import CandidateProfile
+        from app.schemas.job import JobUpsertData
+
+        profile = CandidateProfile(user_id=job_service.user_id, graduation_month=date(2027, 6, 1))
+        db.add(profile)
+        db.flush()
+        role = JobUpsertData(
+            title=sample_job.title, company=sample_job.company, source=sample_job.source,
+            url=sample_job.url, description="Must graduate by June 2027. Relocation required.",
+            location="Remote (Worldwide)", has_role_details=True,
+        )
+        assert job_service.upsert_jobs([role]) == 0
+        assert job_service.get_job(sample_job.id).requirements["graduation"].status == "match"
+        profile.graduation_month = date(2028, 6, 1)
+        db.flush()
+        assert job_service.list_jobs().jobs[0].requirements["graduation"].status == "review"
+        assert job_service.get_job(sample_job.id).requirements["relocation"].status == "setup"
+        summary = role.model_copy(update={"description": "card", "has_role_details": False})
+        assert job_service.upsert_jobs([summary]) == 0
+        assert job_service.get_job(sample_job.id).description == role.description
 
     def test_search_before_pagination(self, job_service, sample_job, scored_job):
         result = job_service.list_jobs(search="  aCmE  ", page_size=1)

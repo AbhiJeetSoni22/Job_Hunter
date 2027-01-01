@@ -1,4 +1,4 @@
-"""Optional profile fields and conservative, location-only checks."""
+"""Optional profile fields and conservative, evidence-based checks."""
 
 from datetime import date
 from typing import Literal, Self
@@ -53,3 +53,9 @@ class CandidateAnswers(BaseModel):
 class LocationCheck(BaseModel):
     status: LocationStatus
     remote_country: str | None = None
+
+
+class RequirementCheck(BaseModel):
+    status: Literal["setup", "unknown", "match", "review"] = "unknown"
+    evidence: str | None = None
+    message: str = "No clear requirement found. Confirm with the employer."

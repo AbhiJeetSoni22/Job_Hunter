@@ -21,6 +21,8 @@ from typing import cast
 from sqlalchemy import and_, asc, desc, false, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.locations import clean_location
+from app.models.candidate_profile import CandidateProfile
 from app.models.job import Job
 from app.models.resume import Resume
 from app.models.user_job import UserJob
@@ -33,8 +35,9 @@ from app.schemas.job import (
     PaginatedJobList,
 )
 from app.schemas.profile import LocationCheck, LocationStatus
-from app.services.eligibility import location_check, remote_region, work_country
+from app.services.eligibility import includes_country, location_check, remote_region
 from app.services.match_service import recommendation_label
+from app.services.requirements import compare_requirements
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +86,8 @@ class JobService:
             raise ValueError(f"Invalid order '{order}'. Must be 'asc' or 'desc'.")
 
         uid = self._resolve_user_id(user_id)
-        country = work_country(self.db, uid)
+        profile = self.db.get(CandidateProfile, uid)
+        country = profile.work_country if profile else None
         region = remote_region()
         query = (
             select(Job, UserJob, region)
@@ -100,9 +104,9 @@ class JobService:
                 if country is not None or eligibility != "setup":
                     query = query.where(false())
             elif eligibility == "match":
-                query = query.where(region == country)
+                query = query.where(includes_country(region, country))
             elif eligibility == "review":
-                query = query.where(region != country)
+                query = query.where(~includes_country(region, country))
             else:
                 query = query.where(region.is_(None))
         if search and search.strip():
@@ -139,7 +143,7 @@ class JobService:
 
         items = [
             self._to_list_item(
-                job, user_job, current_resume_uploaded_at, location_check(country, remote)
+                job, user_job, current_resume_uploaded_at, location_check(country, remote), profile
             )
             for job, user_job, remote in rows
         ]
@@ -165,6 +169,7 @@ class JobService:
         if row is None:
             raise LookupError(f"Job {job_id} not found")
         job, region = row
+        profile = self.db.get(CandidateProfile, uid)
         user_job = self.db.scalar(
             select(UserJob).where(
                 UserJob.job_id == job.id,
@@ -172,7 +177,8 @@ class JobService:
             )
         )
         return self._to_response(
-            job, user_job, current_resume_uploaded_at, location_check(work_country(self.db, uid), region)
+            job, user_job, current_resume_uploaded_at,
+            location_check(profile.work_country if profile else None, region), profile,
         )
 
     # ── Update ────────────────────────────────────────────────────────────
@@ -351,6 +357,13 @@ class JobService:
                 existing = existing_by_url.get(data.url)
 
                 if existing is not None:
+                    # A detail fetch can upgrade a previously stored card without
+                    # replacing user-specific tracking, notes or match records.
+                    if existing.source == data.source:
+                        if data.has_role_details:
+                            existing.description = data.description
+                        if data.location and (data.has_role_details or not existing.location):
+                            existing.location = data.location
                     self._mark_seen(existing, now)
                     logger.debug("upsert seen existing url=%s", data.url)
                     continue
@@ -469,18 +482,20 @@ class JobService:
         user_job: UserJob | None,
         current_resume_uploaded_at: datetime | None,
         check: LocationCheck,
+        profile: CandidateProfile | None,
     ) -> JobListItem:
         status = user_job.status if user_job else "saved"
         match_score = user_job.match_score if user_job else None
         return JobListItem(
             location_check=check,
+            requirements=compare_requirements(job.description, profile),
             id=job.id,
             title=job.title,
             company=job.company,
             company_url=job.company_url,
             url=job.url,
             source=job.source,
-            location=job.location,
+            location=clean_location(job.location) if job.source == "yc_jobs" else job.location,
             status=status,
             match_score=match_score,
             needs_rescore=self._compute_needs_rescore(user_job, current_resume_uploaded_at),
@@ -497,6 +512,7 @@ class JobService:
         user_job: UserJob | None,
         current_resume_uploaded_at: datetime | None,
         check: LocationCheck,
+        profile: CandidateProfile | None,
     ) -> JobResponse:
         status = user_job.status if user_job else "saved"
         notes = user_job.notes if user_job else None
@@ -507,6 +523,7 @@ class JobService:
         resume_uploaded_at = user_job.resume_uploaded_at if user_job else None
         return JobResponse(
             location_check=check,
+            requirements=compare_requirements(job.description, profile),
             id=job.id,
             title=job.title,
             company=job.company,
@@ -514,7 +531,7 @@ class JobService:
             description=job.description,
             url=job.url,
             source=job.source,
-            location=job.location,
+            location=clean_location(job.location) if job.source == "yc_jobs" else job.location,
             status=status,
             notes=notes,
             match_score=match_score,

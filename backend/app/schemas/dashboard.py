@@ -18,7 +18,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.profile import LocationCheck
+from app.schemas.profile import LocationCheck, RequirementCheck
 
 # ---------------------------------------------------------------------------
 # Feature 1 — Top Matches
@@ -37,6 +37,7 @@ class TopMatchItem(BaseModel):
 
     id: uuid.UUID
     location_check: LocationCheck | None = None
+    requirements: dict[str, RequirementCheck] = Field(default_factory=dict)
     title: str
     company: str
     match_score: int

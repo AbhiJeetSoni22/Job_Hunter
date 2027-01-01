@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LocationBadge, ProfileSignals } from "@/components/jobs/LocationCheck";
 import { useEffect, useState } from "react";
 import { getJob, updateJob } from "@/lib/api";
 import type { DashboardStats, Job, JobStatus, TopMatchItem } from "@/lib/types";
@@ -87,6 +88,10 @@ export function Match({ item, changed }: { item: TopMatchItem; changed: (id:stri
     <div className="role">
       <h3><Link href={`/jobs/${item.id}`}>{item.title}</Link></h3>
       <div className="meta"><b>{item.company}</b>{job?.location && <span><Icon name="pin"/>{job.location}</span>}</div>
+      <div className="flex flex-wrap gap-2 mt-2">
+        <LocationBadge check={job?.location_check ?? item.location_check} />
+        <ProfileSignals job={job ?? item} />
+      </div>
       {missing.length > 0 && <div className="skills">Missing skills
         {missing.slice(0,3).map((skill,i) => <span key={i}>{skill}</span>)}
         {missing.length > 3 && <Link href={`/jobs/${item.id}`}>+{missing.length-3} more</Link>}

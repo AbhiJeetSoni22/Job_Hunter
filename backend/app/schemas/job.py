@@ -25,7 +25,7 @@ from typing import Any, Generic, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.job import JOB_SOURCE_VALUES, JOB_STATUS_VALUES
-from app.schemas.profile import LocationCheck
+from app.schemas.profile import LocationCheck, RequirementCheck
 
 # ---------------------------------------------------------------------------
 # Generic API envelope
@@ -88,6 +88,7 @@ class JobListItem(BaseModel):
 
     id: uuid.UUID
     location_check: LocationCheck | None = None
+    requirements: dict[str, RequirementCheck] = Field(default_factory=dict)
     title: str
     company: str
     company_url: str | None
@@ -130,6 +131,7 @@ class JobResponse(BaseModel):
 
     id: uuid.UUID
     location_check: LocationCheck | None = None
+    requirements: dict[str, RequirementCheck] = Field(default_factory=dict)
     title: str
     company: str
     company_url: str | None
@@ -229,6 +231,7 @@ class JobUpsertData(BaseModel):
     description: str
     url: str = Field(..., description="Canonical URL — used as dedup key")
     source: str = Field(..., description=f"Must be one of: {JOB_SOURCE_VALUES}")
+    has_role_details: bool = Field(default=False, exclude=True)
     location: str | None = Field(default=None, max_length=200)
     posted_at: datetime | None = None
 

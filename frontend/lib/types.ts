@@ -62,6 +62,12 @@ export interface LocationCheck {
   remote_country: string | null;
 }
 
+export interface RequirementCheck {
+  status: LocationCheck["status"];
+  evidence: string | null;
+  message: string;
+}
+
 export interface CandidateProfile {
   work_country: string | null;
   open_to_relocation: boolean | null;
@@ -72,6 +78,7 @@ export interface CandidateProfile {
 
 export interface JobListItem {
   location_check?: LocationCheck | null;
+  requirements?: Partial<Record<"graduation" | "availability" | "relocation", RequirementCheck>>;
   id: string;
   title: string;
   company: string;
@@ -144,6 +151,7 @@ export interface ScoreResponse {
 // ── Dashboard (Phase 5) ──────────────────────────────────────────────────────
 
 export interface TopMatchItem {
+  requirements?: JobListItem["requirements"];
   location_check?: LocationCheck | null;
   id: string;
   title: string;
@@ -323,6 +331,7 @@ export interface ScoreResponse {
 // ── Dashboard (Phase 5) ──────────────────────────────────────────────────────
 
 export interface TopMatchItem {
+  requirements?: JobListItem["requirements"];
   id: string;
   title: string;
   company: string;

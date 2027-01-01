@@ -83,6 +83,12 @@ class _HTMLStripper(HTMLParser):
         super().__init__()
         self._parts: list[str] = []
 
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # Keep adjacent requirements separate so a caveat in one bullet
+        # doesn't qualify an unrelated requirement in another.
+        if tag in ("p", "br", "li", "div", "h2", "h3", "h4"):
+            self._parts.append("\n")
+
     def handle_data(self, data: str) -> None:
         self._parts.append(data)
 
@@ -103,9 +109,7 @@ def _strip_html(html: str) -> str:
         stripper = _HTMLStripper()
         stripper.feed(html)
         text = stripper.get_text()
-        # Collapse multiple whitespace characters into single spaces
-        text = re.sub(r"\s+", " ", text).strip()
-        return text
+        return "\n".join(" ".join(line.split()) for line in text.splitlines() if line.strip())
     except Exception:
         # If HTML parsing fails for any reason, return raw string
         return html.strip()
@@ -349,6 +353,7 @@ class RemoteOKScraper(BaseScraper):
         # ── Optional field extraction ──────────────────────────────────────
         raw_description: str = record.get("description") or ""
         description: str = _strip_html(raw_description)
+        has_details = len(description) >= MIN_DESCRIPTION_LENGTH
 
         # Append tags to description for better AI matching context
         tags: list[str] = record.get("tags") or []
@@ -361,9 +366,10 @@ class RemoteOKScraper(BaseScraper):
         posted_at: datetime | None = self._parse_posted_at(record, slug)
 
         # ── Location ───────────────────────────────────────────────────────
-        # RemoteOK does not have a dedicated location field — all listings
-        # are remote-only. We hardcode "Remote" as the canonical value.
-        location = record.get("location") or "Remote"
+        # Preserve the advertised region. A missing region is not worldwide access.
+        location = " ".join(str(record.get("location") or "Remote").split()) or "Remote"
+        if location.lower() in {"worldwide", "anywhere", "remote worldwide"}:
+            location = "Remote (Worldwide)"
 
         try:
             return JobUpsertData(
@@ -373,7 +379,8 @@ class RemoteOKScraper(BaseScraper):
                 description=description,
                 url=url,
                 source=self.source,
-                location=location,
+                location=location[:200],
+                has_role_details=has_details,
                 posted_at=posted_at,
             )
         except Exception as exc:

@@ -313,14 +313,14 @@ function JobResults({ params }: { params: ReturnType<typeof useSearchParams> }) 
           </Link>
         ) : (
         <FilterSelect
-          label="Eligibility"
+          label="Remote location"
           value={filters.eligibility}
           onChange={v => update({ eligibility: v as Filters["eligibility"] })}
           options={[
             { value: "", label: "All locations" },
             { value: "match", label: "Location matches" },
             { value: "review", label: "Check location" },
-            { value: "unknown", label: "Check requirements" },
+            { value: "unknown", label: "Location unclear" },
           ]}
         />
         )}

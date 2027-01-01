@@ -106,6 +106,7 @@ def test_profile_and_location_isolation(client, db, auth_headers_a, auth_headers
     path = "/api/profile"
     assert client.get(path).status_code == 401
     assert client.get(path, headers=auth_headers_a).json()["data"] is None
+    global_job.description = "Must graduate by June 2027. Relocation required."
     global_job.location = "New York, NY / Remote (US)"
     db.commit()
     preferences = {
@@ -128,10 +129,18 @@ def test_profile_and_location_isolation(client, db, auth_headers_a, auth_headers
     def detail(headers):
         return client.get(f"/api/jobs/{global_job.id}", headers=headers).json()["data"]["location_check"]
 
+    def checks(headers):
+        return client.get(f"/api/jobs/{global_job.id}", headers=headers).json()["data"]["requirements"]
+
+    assert checks(auth_headers_a)["graduation"]["status"] == "match"
+    assert checks(auth_headers_a)["relocation"]["status"] == "review"
+    assert checks(auth_headers_b)["graduation"]["status"] == "setup"
+    assert checks(auth_headers_b)["relocation"]["status"] == "setup"
     assert detail(auth_headers_b)["status"] == "setup"
     assert detail(auth_headers_a) == {"status": "review", "remote_country": "US"}
     assert client.put(path, headers=auth_headers_a, json={"work_country": "US"}).status_code == 200
     assert detail(auth_headers_a)["status"] == "match"
+    assert checks(auth_headers_a)["graduation"]["status"] == "setup"
     assert client.get(path, headers=auth_headers_a).json()["data"]["graduation_month"] is None
     assert client.delete(path, headers=auth_headers_a).status_code == 204
     assert detail(auth_headers_a)["status"] == "setup"

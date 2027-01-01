@@ -59,7 +59,7 @@ function ProfileForm() {
       const result = await saveCandidateProfile(answers);
       setSaved(result);
       setAnswers(result);
-      setMessage(result.work_country ? "Saved. Your location checks are up to date." : "Saved. Add a country when you want location checks.");
+      setMessage(result.work_country ? "Saved. Your job checks are up to date." : "Saved. Add a work country to compare remote locations too.");
     } catch {
       setError("Could not save your answers. Check your connection and try again.");
     } finally {
@@ -90,7 +90,7 @@ function ProfileForm() {
         <Horizon />
         <div className="jh-welcome">
           <h1>Candidate profile</h1>
-          <p>Compare your work location with job listings. Every field is optional.</p>
+          <p>Compare your location, graduation and availability with job requirements. Every field is optional.</p>
           <Link href="/jobs" className="text-sm font-semibold hover:underline">← Back to jobs</Link>
         </div>
       </section>
@@ -120,6 +120,7 @@ function ProfileForm() {
               </section>
               <section>
                 <h2>When do you graduate?</h2>
+                <p>We compare your month with stated graduation dates, including year ranges.</p>
                 <div className="fit-fields">
                   <label>Graduation month
                     <input type="month" value={answers.graduation_month?.slice(0, 7) ?? ""}
@@ -165,7 +166,7 @@ function ProfileForm() {
           <aside className="jh-panel">
             <section>
               <h2>How we check a listing</h2>
-              <p>Only explicit remote country labels affect your location check. Your résumé score stays separate.</p>
+              <p>Compare explicit requirements with your answers. Open a job to see the wording behind each check.</p>
             </section>
             <section>
               <strong style={{color:"var(--color-green)"}}>✓ Location matches</strong>
@@ -173,15 +174,16 @@ function ProfileForm() {
             </section>
             <section>
               <strong style={{color:"var(--jh-rose)"}}>⚑ Check location</strong>
-              <p>The country differs from the remote option. You may still qualify for another location.</p>
+              <p>The listed remote regions differ from your country. Ask whether you can work from another location.</p>
             </section>
             <section>
               <strong style={{color:"var(--color-amber)"}}>? Check requirements</strong>
               <p>A city or “Remote” alone leaves the work region unclear. These jobs stay visible.</p>
             </section>
             <section>
-              <strong>Saved for reference</strong>
-              <p>Relocation, graduation and availability won’t disqualify you. Check the employer’s dates before applying.</p>
+              <strong>Dates and relocation</strong>
+              <p>We compare graduation windows, required work dates and relocation rules separately. A season alone gives no exact dates. Your resume score stays separate.</p>
+              <p>Relocation &middot; {answers.open_to_relocation === null ? "Undecided" : answers.open_to_relocation ? "Open to moving" : "Prefer to stay"}</p>
               {answers.graduation_month && <p>Graduation · {formatProfileDate(answers.graduation_month, true)}</p>}
               {(answers.available_from || answers.available_until) && <p>Availability · {formatProfileDate(answers.available_from)} – {formatProfileDate(answers.available_until)}</p>}
             </section>
