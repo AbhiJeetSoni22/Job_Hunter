@@ -16,11 +16,12 @@ import {
   getScoringStatus,
   enqueueScraper,
   getTask,
+  listTasks,
   ApiClientError,
 } from "@/lib/api";
 import { TaskPoller } from "@/lib/taskPoller";
 import { syncWarning } from "@/lib/syncWarning";
-import type { ScraperRun, DashboardStats, JobStatus } from "@/lib/types";
+import type { ScraperRun, DashboardStats, JobStatus, TaskResponse } from "@/lib/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -37,6 +38,17 @@ const TASK_POLL_INTERVAL_MS = 2_000;
 const TASK_POLL_TIMEOUT_MS = 15 * 60_000;
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
+
+function syncSummary(task: TaskResponse): string {
+  if (task.status === "failed") return "Last sync failed";
+  if (task.status === "cancelled") return "Last sync cancelled";
+  const count = task.result?.total_new;
+  if (typeof count !== "number") return "Sync complete";
+  const warning = syncWarning(task.result?.runs);
+  if (warning?.startsWith("Sync failed")) return "Last sync failed";
+  const label = warning ? "Partial sync" : "Sync complete";
+  return `${label} · ${count} new job${count === 1 ? "" : "s"}`;
+}
 
 function formatRelative(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -87,6 +99,11 @@ export default function DashboardPage() {
   const [dashStats, setDashStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [checkingSync, setCheckingSync] = useState(true);
+  const [syncResult, setSyncResult] = useState("");
+  const [lastCompleted, setLastCompleted] = useState<string | null>(null);
+  const requesting = useRef(false);
+  const statsVersion = useRef(0);
   const [syncStatus, setSyncStatus] = useState("Requesting sync…");
   const [error, setError] = useState<string | null>(null);
 
@@ -103,6 +120,7 @@ export default function DashboardPage() {
   const taskPollerRef = useRef<TaskPoller | null>(null);
 
   const stopPolling = useCallback(() => {
+    pollTokenRef.current++;
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
@@ -116,6 +134,7 @@ export default function DashboardPage() {
   const loadStats = useCallback(async (): Promise<{
     hasResume: boolean | null;
   }> => {
+    const version = ++statsVersion.current;
     setLoading(true);
     setError(null);
     let hasResume: boolean | null = null;
@@ -124,6 +143,7 @@ export default function DashboardPage() {
         fetchStats(),
         getDashboardStats(),
       ]);
+      if (version !== statsVersion.current) return { hasResume };
       if (s.status === "fulfilled") {
         setStats(s.value);
         hasResume = s.value.hasResume;
@@ -136,28 +156,15 @@ export default function DashboardPage() {
     } catch {
       setError("An unexpected error occurred while loading dashboard data.");
     } finally {
-      setLoading(false);
+      if (version === statsVersion.current) setLoading(false);
     }
     return { hasResume };
   }, []);
 
-  useEffect(() => {
-    loadStats();
-  }, [loadStats]);
-
-  useEffect(() => {
-    return () => {
-      stopPolling();
-      if (taskPollerRef.current) {
-        taskPollerRef.current.stop();
-      }
-    };
-  }, [stopPolling]);
-
   const startScoringPoll = useCallback(
     (runId: string, total: number) => {
       stopPolling();
-      const token = ++pollTokenRef.current;
+      const token = pollTokenRef.current;
       setScoring({ total, scored: 0, failed: 0 });
 
       const finish = async (message: string, kind: "success" | "info") => {
@@ -224,116 +231,163 @@ export default function DashboardPage() {
     [stopPolling, addToast, loadStats],
   );
 
-  // Keep callback references fresh for background poller without recreating poller
-  const callbacksRef = useRef({
-    addToast,
-    loadStats,
-    startScoringPoll,
-    setSyncing,
-  });
-  callbacksRef.current = {
-    addToast,
-    loadStats,
-    startScoringPoll,
-    setSyncing,
-  };
+  // Recover from the account's queue on reload, tab return and browser Back.
+  // Reading the latest task never enqueues a second scrape.
+  useEffect(() => {
+    if (!user) return;
+    let disposed = false;
+    let restoring = false;
+    let lastCheckedId: string | undefined;
+    let initial = true;
+    const poller = new TaskPoller(
+      getTask,
+      {
+        onProgress: (task) => setSyncStatus(
+          task.status === "running" ? "Sync running…" : "Sync queued…",
+        ),
+        onSuccess: async (completedTask) => {
+          setSyncing(false);
+          lastCheckedId = completedTask.id;
+          setSyncResult(syncSummary(completedTask));
+          setLastCompleted(completedTask.completed_at);
+
+          let totalNew: number | null = null;
+          let scoringRunId: string | null = null;
+          let newJobIdsCount = 0;
+
+          if (completedTask.result && typeof completedTask.result === "object") {
+            if (typeof completedTask.result.total_new === "number") {
+              totalNew = completedTask.result.total_new;
+            }
+            if (
+              typeof completedTask.result.scoring_run_id === "string" &&
+              completedTask.result.scoring_run_id
+            ) {
+              scoringRunId = completedTask.result.scoring_run_id;
+            }
+            if (Array.isArray(completedTask.result.new_job_ids)) {
+              newJobIdsCount = completedTask.result.new_job_ids.length;
+            }
+          }
+
+          const runs = completedTask.result?.runs;
+          const warning = syncWarning(runs);
+          if (warning) {
+            setStats(previous => ({ ...previous, warning }));
+          } else if (totalNew !== null) {
+            addToast(
+              `Sync complete — ${totalNew} new job${totalNew !== 1 ? "s" : ""} found.`,
+              "success",
+            );
+          } else {
+            addToast("Sync complete. Dashboard updated.", "success");
+          }
+
+          const { hasResume } = await loadStats();
+
+          if (!disposed && scoringRunId && hasResume && (totalNew === null || totalNew > 0)) {
+            startScoringPoll(
+              scoringRunId,
+              newJobIdsCount || totalNew || 1,
+            );
+          }
+        },
+        onError: async (errorMessage) => {
+          setLastCompleted(null);
+          setSyncResult("Last sync failed");
+          setSyncing(false);
+          addToast(
+            errorMessage || "Background sync task failed.",
+            "error",
+          );
+          await loadStats();
+        },
+        onCancelled: async () => {
+          setLastCompleted(null);
+          setSyncResult("Last sync cancelled");
+          setSyncing(false);
+          addToast(
+            "Background sync task was cancelled.",
+            "info",
+          );
+          await loadStats();
+        },
+        onTimeout: async () => {
+          setSyncResult("Sync status unconfirmed");
+          setSyncing(false);
+          addToast(
+            "Stopped checking after 15 minutes. The sync may still be queued or running.",
+            "info",
+          );
+          await loadStats();
+        },
+      },
+      { intervalMs: TASK_POLL_INTERVAL_MS, timeoutMs: TASK_POLL_TIMEOUT_MS },
+    );
+    taskPollerRef.current = poller;
+
+    async function restoreSync() {
+      if (document.hidden || restoring || poller.active || requesting.current) return;
+      restoring = true;
+      const firstRead = initial;
+      initial = false;
+      setCheckingSync(true);
+      try {
+        const [task] = await listTasks({ task_type: "scrape", limit: 1 });
+        if (disposed || requesting.current || poller.active) return;
+        if (firstRead || lastCheckedId !== task?.id) void loadStats();
+        if (task && (task.status === "queued" || task.status === "running")) {
+          setSyncing(true);
+          setSyncStatus(task.status === "running" ? "Sync running…" : "Sync queued…");
+          poller.start(task.id);
+        } else {
+          lastCheckedId = task?.id;
+          setSyncResult(task ? syncSummary(task) : "");
+          setLastCompleted(task?.status === "succeeded" ? task.completed_at : null);
+        }
+      } catch {
+        if (!disposed && !requesting.current && !poller.active) {
+          if (firstRead) void loadStats();
+          setSyncResult("Sync status unavailable");
+        }
+      } finally {
+        restoring = false;
+        if (!disposed) setCheckingSync(false);
+      }
+    }
+
+    void restoreSync();
+    document.addEventListener("visibilitychange", restoreSync);
+    window.addEventListener("focus", restoreSync);
+    window.addEventListener("pageshow", restoreSync);
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", restoreSync);
+      window.removeEventListener("focus", restoreSync);
+      window.removeEventListener("pageshow", restoreSync);
+      poller.stop();
+      taskPollerRef.current = null;
+      stopPolling();
+    };
+  }, [user, addToast, loadStats, startScoringPoll, stopPolling]);
 
   async function handleSync() {
-    if (syncing || scoring) return;
+    const poller = taskPollerRef.current;
+    if (!poller || checkingSync || syncing || scoring || requesting.current) return;
+    requesting.current = true;
     setSyncing(true);
     setSyncStatus("Requesting sync…");
     try {
       const task = await enqueueScraper();
+      if (taskPollerRef.current !== poller) return;
       setSyncStatus("Sync queued…");
-
-      if (!taskPollerRef.current) {
-        taskPollerRef.current = new TaskPoller(
-          getTask,
-          () => ({
-            onProgress: (task) => setSyncStatus(
-              task.status === "running" ? "Sync running…" : "Sync queued…",
-            ),
-            onSuccess: async (completedTask) => {
-              callbacksRef.current.setSyncing(false);
-
-              let totalNew: number | null = null;
-              let scoringRunId: string | null = null;
-              let newJobIdsCount = 0;
-
-              if (completedTask.result && typeof completedTask.result === "object") {
-                if (typeof completedTask.result.total_new === "number") {
-                  totalNew = completedTask.result.total_new;
-                }
-                if (
-                  typeof completedTask.result.scoring_run_id === "string" &&
-                  completedTask.result.scoring_run_id
-                ) {
-                  scoringRunId = completedTask.result.scoring_run_id;
-                }
-                if (Array.isArray(completedTask.result.new_job_ids)) {
-                  newJobIdsCount = completedTask.result.new_job_ids.length;
-                }
-              }
-
-              const runs = completedTask.result?.runs;
-              const warning = syncWarning(runs);
-              if (warning) {
-                setStats(previous => ({ ...previous, warning }));
-              } else if (totalNew !== null) {
-                callbacksRef.current.addToast(
-                  `Sync complete — ${totalNew} new job${totalNew !== 1 ? "s" : ""} found.`,
-                  "success",
-                );
-              } else {
-                callbacksRef.current.addToast("Sync complete. Dashboard updated.", "success");
-              }
-
-              const { hasResume } = await callbacksRef.current.loadStats();
-
-              if (scoringRunId && hasResume && (totalNew === null || totalNew > 0)) {
-                callbacksRef.current.startScoringPoll(
-                  scoringRunId,
-                  newJobIdsCount || totalNew || 1,
-                );
-              }
-            },
-            onError: async (errorMessage) => {
-              callbacksRef.current.setSyncing(false);
-              callbacksRef.current.addToast(
-                errorMessage || "Background sync task failed.",
-                "error",
-              );
-              await callbacksRef.current.loadStats();
-            },
-            onCancelled: async () => {
-              callbacksRef.current.setSyncing(false);
-              callbacksRef.current.addToast(
-                "Background sync task was cancelled.",
-                "info",
-              );
-              await callbacksRef.current.loadStats();
-            },
-            onTimeout: async () => {
-              callbacksRef.current.setSyncing(false);
-              callbacksRef.current.addToast(
-                "Stopped checking after 15 minutes. The sync may still be queued or running.",
-                "info",
-              );
-              await callbacksRef.current.loadStats();
-            },
-          }),
-          {
-            intervalMs: TASK_POLL_INTERVAL_MS,
-            timeoutMs: TASK_POLL_TIMEOUT_MS,
-          },
-        );
-      }
-
-      taskPollerRef.current.start(task.id);
+      poller.start(task.id);
     } catch (err) {
       const msg = err instanceof ApiClientError ? err.message : "Sync failed.";
       addToast(msg, "error");
       setSyncing(false);
+    } finally {
+      requesting.current = false;
     }
   }
 
@@ -359,6 +413,7 @@ export default function DashboardPage() {
     addToast(`Job status updated to ${newStatus}.`, "success");
   }, [addToast]);
 
+  const lastSync = lastCompleted ?? stats.lastSync;
   const greetingName = user?.name ? user.name.split(" ")[0] : user?.email ? user.email.split("@")[0] : "there";
   const greeting = `${getTimeOfDayGreeting()}, ${greetingName}.`;
 
@@ -372,11 +427,18 @@ export default function DashboardPage() {
             {dashStats && <p><b>{dashStats.total_jobs}</b> listings · <b>{dashStats.scored_jobs}</b> scored</p>}
           </div>
           <div className="sync">
-            <button className="apply" onClick={handleSync} disabled={syncing || !!scoring}>
+            <button className="apply" onClick={handleSync} disabled={checkingSync || syncing || !!scoring}>
               <Icon name="sync"/>
-              {syncing ? syncStatus : scoring ? `Scoring ${scoring.scored + scoring.failed}/${scoring.total}…` : "Sync jobs"}
+              {checkingSync ? "Checking sync…" : syncing ? syncStatus : scoring ? `Scoring ${scoring.scored + scoring.failed}/${scoring.total}…` : "Sync jobs"}
             </button>
-            <span aria-live="polite">{stats.lastSync ? `Last sync: ${formatRelative(stats.lastSync)}` : loading ? "Checking sources…" : "No recent sync"}</span>
+            <div role="status" className="sync-summary">
+              {syncing && syncStatus !== "Requesting sync…" && <span>You can leave this page.</span>}
+              {!syncing && !checkingSync && syncResult && <strong>{syncResult}</strong>}
+              {lastSync && !syncing && !checkingSync && <time dateTime={lastSync} title={new Date(lastSync).toLocaleString()}>
+                Last sync: {formatRelative(lastSync)}
+              </time>}
+              {!syncing && !checkingSync && !lastSync && !syncResult && "No recent sync"}
+            </div>
           </div>
         </section>
         <div className="sources">
