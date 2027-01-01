@@ -294,3 +294,94 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Shared workspace footer and job sync feedback. */
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-subtle);
+  font-size: 14px;
+  font-weight: 550;
+}
+.site-footer > div, .site-footer nav, .footer-brand, .footer-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-footer > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-block: 20px;
+}
+html:has(.trail) .site-footer > div { max-width: 1248px; }
+.footer-brand {
+  color: var(--color-text);
+  font-family: var(--heading, inherit);
+  font-weight: 750;
+  font-size: 18px;
+  letter-spacing: -.6px;
+}
+.footer-brand small {
+  color: var(--color-subtle);
+  font: 500 13px var(--body, system-ui);
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+.footer-brand svg, .footer-top span, .site-footer a:hover {
+  color: var(--jh-rose, var(--color-gold));
+}
+.site-footer nav { gap: 24px; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer-top span { font-size: 19px; }
+@media (max-width: 760px) {
+  .site-footer nav { order: 1; width: 100%; gap: 8px 20px; flex-wrap: wrap; }
+  .site-footer > div { padding-block: 12px; gap: 0 8px; }
+}
+
+.sync-popup {
+  position: fixed;
+  top: 88px;
+  right: 24px;
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
+  --notice-tone: var(--mint, var(--color-green));
+}
+.sync-popup[data-warning=true] { --notice-tone: var(--color-amber); }
+.sync-popup > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 21px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--notice-tone) 14%, transparent);
+  color: var(--notice-tone);
+}
+.sync-popup strong { font-size: 17px; letter-spacing: -.4px; }
+.sync-popup p { color: var(--color-subtle); font-size: 14px; margin-top: 2px; }
+.sync-popup button {
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--color-subtle);
+  font-size: 22px;
+  cursor: pointer;
+}
+.sync-popup button:hover { background: var(--color-surface-hover); }
+@media (max-width: 640px) {
+  .sync-popup { top: 76px; right: 16px; padding: 12px; gap: 12px; }
+}

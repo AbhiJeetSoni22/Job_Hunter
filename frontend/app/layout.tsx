@@ -3,6 +3,8 @@ import "@/styles/globals.css";
 import "@/styles/workspace.css";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/auth/AuthContext";
+import { SyncNoticeProvider } from "@/components/layout/SyncNotice";
+import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 
 // TODO: replace with the real production domain once deployed.
@@ -78,32 +80,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] antialiased">
         <AuthProvider>
-          <div className="min-h-screen flex flex-col">
-            {/* ── Navbar ────────────────────────────────────────────── */}
-            <Navbar />
-
-            {/* ── Page content ──────────────────────────────────────── */}
-            <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8">
-              {children}
-            </main>
-
-            {/* ── Footer ────────────────────────────────────────────── */}
-            <footer
-              className="text-center py-5 text-xs"
-              style={{
-                color: "var(--color-muted)",
-                borderTop: "1px solid var(--color-border)",
-                background: "var(--color-bg)",
-              }}
-            >
-              <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-                <span>© 2026 AI Internship Hunter. All rights reserved.</span>
-                <span className="text-[0.7rem] uppercase tracking-wider" style={{ color: "var(--color-muted)" }}>
-                  Powered by Gemini AI
-                </span>
-              </div>
-            </footer>
-          </div>
+          <SyncNoticeProvider>
+            <div id="page-top" className="min-h-screen flex flex-col">
+              <Navbar />
+              <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8">
+                {children}
+              </main>
+              <Footer />
+            </div>
+          </SyncNoticeProvider>
         </AuthProvider>
       </body>
     </html>

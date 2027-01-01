@@ -19,6 +19,7 @@ import {
   listTasks,
   ApiClientError,
 } from "@/lib/api";
+import { useSyncNotice } from "@/components/layout/SyncNotice";
 import { TaskPoller } from "@/lib/taskPoller";
 import { syncWarning } from "@/lib/syncWarning";
 import type { ScraperRun, DashboardStats, JobStatus, TaskResponse } from "@/lib/types";
@@ -88,6 +89,7 @@ async function fetchStats(): Promise<DashStats> {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const observeSync = useSyncNotice();
   const { toasts, addToast, dismiss } = useToast();
 
   const [stats, setStats] = useState<DashStats>({
@@ -248,6 +250,7 @@ export default function DashboardPage() {
         onSuccess: async (completedTask) => {
           setSyncing(false);
           lastCheckedId = completedTask.id;
+          observeSync(completedTask);
           setSyncResult(syncSummary(completedTask));
           setLastCompleted(completedTask.completed_at);
 
@@ -274,13 +277,6 @@ export default function DashboardPage() {
           const warning = syncWarning(runs);
           if (warning) {
             setStats(previous => ({ ...previous, warning }));
-          } else if (totalNew !== null) {
-            addToast(
-              `Sync complete — ${totalNew} new job${totalNew !== 1 ? "s" : ""} found.`,
-              "success",
-            );
-          } else {
-            addToast("Sync complete. Dashboard updated.", "success");
           }
 
           const { hasResume } = await loadStats();
@@ -336,6 +332,7 @@ export default function DashboardPage() {
         const [task] = await listTasks({ task_type: "scrape", limit: 1 });
         if (disposed || requesting.current || poller.active) return;
         if (firstRead || lastCheckedId !== task?.id) void loadStats();
+        if (task) observeSync(task);
         if (task && (task.status === "queued" || task.status === "running")) {
           setSyncing(true);
           setSyncStatus(task.status === "running" ? "Sync running…" : "Sync queued…");
@@ -369,7 +366,7 @@ export default function DashboardPage() {
       taskPollerRef.current = null;
       stopPolling();
     };
-  }, [user, addToast, loadStats, startScoringPoll, stopPolling]);
+  }, [user, addToast, loadStats, startScoringPoll, stopPolling, observeSync]);
 
   async function handleSync() {
     const poller = taskPollerRef.current;
@@ -380,6 +377,7 @@ export default function DashboardPage() {
     try {
       const task = await enqueueScraper();
       if (taskPollerRef.current !== poller) return;
+      observeSync(task);
       setSyncStatus("Sync queued…");
       poller.start(task.id);
     } catch (err) {
