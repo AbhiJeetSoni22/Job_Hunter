@@ -95,8 +95,6 @@ html:has(.trail) main,html:has(.trail) nav {max-width:1248px}
   .columns-trail {grid-template-columns:minmax(0,1fr) 240px;gap:16px}
   .trail-card {padding:16px}
   .match {gap:16px}
-  html:has(.trail) nav > .hidden {display:none}
-  html:has(.trail) nav > .md\:hidden {display:flex}
 }
 @media(max-width:840px){
   .columns-trail {grid-template-columns:1fr}

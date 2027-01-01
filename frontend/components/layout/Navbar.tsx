@@ -109,14 +109,15 @@ export function Navbar() {
             </svg>
           </button>
         )}
-        {/* Desktop Navigation Links */}
-        <div className="hidden md:flex items-center">
+        {/* Use browser navigation for workspace tabs so a stalled route prefetch
+            cannot block switching pages. */}
+        <div className="hidden min-[1051px]:flex items-center">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map(({ href, label }) => {
               const isActive = pathname === href || pathname.startsWith(href + "/");
               return (
                 <li key={href}>
-                  <Link
+                  <a
                     href={href}
                     aria-current={isActive ? "page" : undefined}
                     className="px-3 py-1.5 rounded-md text-sm transition-colors"
@@ -128,7 +129,7 @@ export function Navbar() {
                     }}
                   >
                     {label}
-                  </Link>
+                  </a>
                 </li>
               );
             })}
@@ -137,7 +138,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile Hamburger Toggle Button */}
-        <div className="md:hidden flex items-center">
+        <div className="min-[1051px]:hidden flex items-center">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -170,7 +171,7 @@ export function Navbar() {
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div
-          className="md:hidden border-t px-4 pt-3 pb-5 flex flex-col gap-3 fade-up"
+          className="min-[1051px]:hidden border-t px-4 pt-3 pb-5 flex flex-col gap-3 fade-up"
           style={{
             background: "var(--color-bg)",
             borderColor: "var(--color-border)",
@@ -182,8 +183,9 @@ export function Navbar() {
               const isActive = pathname === href || pathname.startsWith(href + "/");
               return (
                 <li key={href}>
-                  <Link
+                  <a
                     href={href}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex items-center px-3 py-2.5 rounded-md text-sm transition-colors"
                     style={{
@@ -194,7 +196,7 @@ export function Navbar() {
                     }}
                   >
                     {label}
-                  </Link>
+                  </a>
                 </li>
               );
             })}
