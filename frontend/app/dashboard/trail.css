@@ -124,3 +124,34 @@ html:has(.trail) main,html:has(.trail) nav {max-width:1248px}
 @media(prefers-reduced-motion:reduce){
   html:has(.trail) *,html:has(.trail) *::before,html:has(.trail) *::after {animation:none!important;transition:none!important}
 }
+
+/* Application follow-ups */
+.due-panel {margin-top:24px}
+.due-head,.due-controls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.due-head > span {background:var(--color-surface-hover);color:var(--color-text);padding:2px 9px;border-radius:16px;font-weight:700}
+.due-head a {margin-left:auto;font-weight:650;color:var(--trail-ink)}
+.due-panel > p {color:var(--color-muted);margin-top:12px}
+.due-panel [role=alert] button {text-decoration:underline}
+.trail .due-panel ol {margin-top:16px;gap:0}
+.due-row {display:grid;grid-template-columns:126px minmax(0,1fr) auto;gap:8px 18px;align-items:center;border-top:1px solid var(--color-border);padding:16px 0}
+.due-row:last-child {padding-bottom:0}
+.due-date,.trail .due-job {display:grid;gap:4px;min-width:0}
+.due-date strong {color:var(--mint);font-size:15px}
+.due-date[data-late=true] strong {color:var(--trail-ink)}
+.due-date time,.due-job span {color:var(--color-muted);font-size:13px}
+.due-job b {font:700 17px var(--heading);letter-spacing:-.02em}
+.due-job:hover b,.due-head a:hover {text-decoration:underline}
+.due-controls button {min-height:40px;padding:0 14px;border:1px solid var(--color-border);border-radius:10px;font-weight:650}
+.due-controls button:first-child {color:var(--mint);background:color-mix(in srgb,var(--mint) 9%,var(--color-surface));border-color:transparent}
+.due-controls button:hover {border-color:currentColor}
+.due-controls button:disabled {opacity:.65}
+.due-row p {grid-column:1/-1}
+.due-feedback:not(:empty) {margin-top:14px;color:var(--mint)}
+@media(max-width:720px) {
+  .due-row {grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:10px}
+  .due-date {grid-column:2;grid-row:1;text-align:right}
+  .due-controls {grid-column:1/-1;margin-top:6px}
+  .due-controls button {min-height:44px;justify-content:center;flex:1;padding:0 10px}
+  .due-head h2 {font-size:21px}
+  .due-head a {font-size:13px}
+}

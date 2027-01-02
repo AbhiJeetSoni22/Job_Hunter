@@ -11,7 +11,7 @@ Multi-user architecture:
 
 import logging
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -25,6 +25,7 @@ from app.dependencies import (
     get_active_resume,
 )
 from app.models.resume import Resume
+from app.routers.calendar import local_today
 from app.schemas.job import (
     ApiResponse,
     BulkScoreResponse,
@@ -312,22 +313,23 @@ def score_job(
 @router.patch(
     "/{job_id}",
     response_model=ApiResponse[JobUpdateResponse],
-    summary="Update job status or notes",
+    summary="Update personal application status, dates or notes",
 )
 def update_job(
     job_id: uuid.UUID,
     body: JobUpdateRequest,
     user: CurrentUser,
     db: DbSession,
+    today: date = Depends(local_today),
 ) -> ApiResponse[JobUpdateResponse]:
     try:
-        result = JobService(db).update_job(job_id, user_id=user.id, body=body)
+        result = JobService(db).update_job(job_id, user_id=user.id, body=body, today=today)
     except LookupError as exc:
         raise _not_found(job_id) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"code": "INVALID_STATUS", "message": str(exc)},
+            detail={"code": "INVALID_TRACKING", "message": str(exc)},
         ) from exc
 
     return ApiResponse(data=result)

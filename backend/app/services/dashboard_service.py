@@ -13,6 +13,7 @@ Multi-user architecture:
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
@@ -20,7 +21,13 @@ from sqlalchemy.orm import Session
 from app.models.candidate_profile import CandidateProfile
 from app.models.job import Job
 from app.models.user_job import UserJob
-from app.schemas.dashboard import DashboardStats, MatchQualityBreakdown, TopMatchItem
+from app.schemas.dashboard import (
+    DashboardStats,
+    DueFollowUp,
+    FollowUpsDue,
+    MatchQualityBreakdown,
+    TopMatchItem,
+)
 from app.services.eligibility import location_check, remote_region
 from app.services.match_service import recommendation_label
 from app.services.requirements import compare_requirements
@@ -44,6 +51,23 @@ class DashboardService:
         if not uid:
             raise ValueError("user_id is required for user-scoped dashboard statistics")
         return uuid.UUID(str(uid)) if not isinstance(uid, uuid.UUID) else uid
+
+    def follow_ups_due(self, user_id: uuid.UUID, today: date) -> FollowUpsDue:
+        # Employers can close a listing while an application is still active.
+        rows = self.db.execute(
+            select(UserJob.job_id, Job.title, Job.company, UserJob.next_follow_up_on)
+            .join(Job, Job.id == UserJob.job_id)
+            .where(
+                UserJob.user_id == self._resolve_user_id(user_id),
+                UserJob.status.in_(("applied", "interview")),
+                UserJob.next_follow_up_on <= today,
+            )
+            .order_by(UserJob.next_follow_up_on, Job.company, Job.title, Job.id)
+        )
+        return FollowUpsDue(
+            today=today,
+            items=[DueFollowUp.model_validate(row._mapping) for row in rows],
+        )
 
     def get_stats(self, user_id: uuid.UUID | None = None) -> DashboardStats:
         """Compute every dashboard metric for the user with two total queries."""

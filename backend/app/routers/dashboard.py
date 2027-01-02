@@ -11,10 +11,13 @@ Multi-user architecture:
   - Scoped to the authenticated user's UserJob records and resume.
 """
 
-from fastapi import APIRouter
+from datetime import date
+
+from fastapi import APIRouter, Depends, Response
 
 from app.dependencies import CurrentUser, DbSession
-from app.schemas.dashboard import DashboardStats
+from app.routers.calendar import local_today
+from app.schemas.dashboard import DashboardStats, FollowUpsDue
 from app.schemas.job import ApiResponse
 from app.services.dashboard_service import DashboardService
 
@@ -38,3 +41,13 @@ def dashboard_stats(
 ) -> ApiResponse[DashboardStats]:
     stats = DashboardService(db).get_stats(user_id=user.id)
     return ApiResponse(data=stats)
+
+@router.get("/follow-ups", response_model=ApiResponse[FollowUpsDue])
+def follow_ups_due(
+    user: CurrentUser,
+    db: DbSession,
+    response: Response,
+    today: date = Depends(local_today),
+) -> ApiResponse[FollowUpsDue]:
+    response.headers["Cache-Control"] = "private, no-store"
+    return ApiResponse(data=DashboardService(db).follow_ups_due(user_id=user.id, today=today))

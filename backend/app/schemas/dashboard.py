@@ -15,6 +15,7 @@ query pattern (see services/dashboard_service.py).
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -84,3 +85,14 @@ class DashboardStats(BaseModel):
 
     quality_breakdown: MatchQualityBreakdown
     top_matches: list[TopMatchItem]
+
+class DueFollowUp(BaseModel):
+    job_id: uuid.UUID
+    title: str
+    company: str
+    next_follow_up_on: date
+
+
+class FollowUpsDue(BaseModel):
+    today: date
+    items: list[DueFollowUp]

@@ -96,7 +96,7 @@ export interface JobListItem {
 }
 
 /** Returned by GET /api/jobs/:id — full record */
-export interface Job extends JobListItem {
+export interface Job extends JobListItem, ApplicationDates {
   description: string;
   notes: string | null;
   missing_skills: string[] | null;
@@ -125,12 +125,14 @@ export interface JobListParams {
   scored?: boolean;
 }
 
-export interface JobUpdateRequest {
+export interface JobUpdateRequest extends Partial<ApplicationDates> {
+  follow_up_action?: "done" | "snooze";
+  expected_follow_up_on?: string;
   status?: JobStatus;
   notes?: string;
 }
 
-export interface JobUpdateResponse {
+export interface JobUpdateResponse extends ApplicationDates {
   id: string;
   status: JobStatus;
   notes: string | null;
@@ -279,7 +281,7 @@ export interface JobListItem {
 }
 
 /** Returned by GET /api/jobs/:id — full record */
-export interface Job extends JobListItem {
+export interface Job extends JobListItem, ApplicationDates {
   description: string;
   notes: string | null;
   missing_skills: string[] | null;
@@ -305,12 +307,14 @@ export interface JobListParams {
   scored?: boolean;
 }
 
-export interface JobUpdateRequest {
+export interface JobUpdateRequest extends Partial<ApplicationDates> {
+  follow_up_action?: "done" | "snooze";
+  expected_follow_up_on?: string;
   status?: JobStatus;
   notes?: string;
 }
 
-export interface JobUpdateResponse {
+export interface JobUpdateResponse extends ApplicationDates {
   id: string;
   status: JobStatus;
   notes: string | null;
@@ -471,3 +475,20 @@ export interface TaskListParams {
   limit?: number;
 }
 
+
+export interface ApplicationDates {
+  applied_on: string | null;
+  next_follow_up_on: string | null;
+}
+
+export interface DueFollowUp {
+  job_id: string;
+  title: string;
+  company: string;
+  next_follow_up_on: string;
+}
+
+export interface FollowUpsDue {
+  today: string;
+  items: DueFollowUp[];
+}

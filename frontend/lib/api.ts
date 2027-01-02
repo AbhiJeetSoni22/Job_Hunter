@@ -18,6 +18,7 @@
 import type {
   ApiResponse,
   DashboardStats,
+  FollowUpsDue,
   HealthStatus,
   Job,
   JobListParams,
@@ -228,11 +229,24 @@ export async function getJob(id: string): Promise<Job> {
   return apiFetch<Job>(`/api/jobs/${id}`);
 }
 
+// Re-read the offset on every request: the user can travel or cross DST.
+function calendarHeaders() {
+  return { "X-UTC-Offset-Minutes": String(-new Date().getTimezoneOffset()) };
+}
+
+export function getDueFollowUps() {
+  return apiFetch<FollowUpsDue>("/api/dashboard/follow-ups", {
+    headers: calendarHeaders(),
+    cache: "no-store",
+  });
+}
+
 export async function updateJob(
   id: string,
   body: JobUpdateRequest,
 ): Promise<JobUpdateResponse> {
   return apiFetch<JobUpdateResponse>(`/api/jobs/${id}`, {
+    headers: calendarHeaders(),
     method: "PATCH",
     body: JSON.stringify(body),
   });

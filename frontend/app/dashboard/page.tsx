@@ -5,6 +5,7 @@ import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource-variable/instrument-sans/index.css";
 import "./trail.css";
 import { Match, Sidebar, Terrain, Icon } from "./Trail";
+import { FollowUps } from "./FollowUps";
 import Link from "next/link";
 import { ToastContainer, useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/components/auth/AuthContext";
@@ -445,6 +446,7 @@ export default function DashboardPage() {
           </span>)}
         </div>
         {stats.warning && !syncing && <p role="alert">{stats.warning}</p>}
+        <FollowUps />
         <div className="columns-trail">
           <section aria-busy={loading}>
             <div className="matches-heading">

@@ -790,3 +790,89 @@ class TestMigrationAndBackfillSafety:
         job_count_after = db.query(Job).count()
         assert job_count_after == job_count_before
 
+
+
+@pytest.mark.parametrize("terminal", ["offer", "rejected", "saved"])
+def test_follow_up_lifecycle(client, auth_headers_a, global_job, terminal):
+    from datetime import UTC, datetime
+    from unittest.mock import patch
+
+    path = f"/api/jobs/{global_job.id}"
+    headers = {**auth_headers_a, "X-UTC-Offset-Minutes": "330"}
+
+    def change(**payload):
+        response = client.patch(path, headers=headers, json=payload)
+        assert response.status_code == 200, response.text
+        return response.json()["data"]
+
+    with patch("app.routers.calendar.datetime") as clock:
+        clock.now.return_value = datetime(2026, 12, 31, 20, tzinfo=UTC)
+        first = change(status="applied", notes="Call recruiter")
+        assert first["applied_on"] == "2027-01-01"
+        assert first["next_follow_up_on"] == "2027-01-08"
+        change(applied_on="2026-12-21", next_follow_up_on="2026-12-29")
+        for status in ("applied", "interview", "applied"):
+            assert change(status=status)["next_follow_up_on"] == "2026-12-29"
+        change(status="interview")
+        assert change(status=terminal)["next_follow_up_on"] is None
+        detail = client.get(path, headers=headers).json()["data"]
+        assert detail["status"] == terminal
+        assert detail["notes"] == "Call recruiter"
+        assert detail["applied_on"] == "2026-12-21"
+        assert change(status="applied")["next_follow_up_on"] is None
+
+
+def test_due_actions_private_and_local(client, auth_headers_a, auth_headers_b, global_job):
+    from datetime import UTC, datetime
+    from unittest.mock import patch
+
+    path = f"/api/jobs/{global_job.id}"
+    due = "/api/dashboard/follow-ups"
+    assert client.get(due).status_code == 401
+    west = {**auth_headers_a, "X-UTC-Offset-Minutes": "-480"}
+    east = {**auth_headers_b, "X-UTC-Offset-Minutes": "330"}
+
+    def items(headers):
+        return client.get(due, headers=headers).json()["data"]["items"]
+
+    with patch("app.routers.calendar.datetime") as clock:
+        clock.now.return_value = datetime(2024, 3, 1, 1, tzinfo=UTC)
+        result = client.patch(path, headers=west, json={"status": "applied", "notes": "private"})
+        assert result.json()["data"]["applied_on"] == "2024-02-29"
+        assert result.json()["data"]["next_follow_up_on"] == "2024-03-07"
+        assert not items(west)
+        client.patch(path, headers=west, json={"next_follow_up_on": "2024-02-29"})
+        assert len(items(west)) == 1
+        assert not items(east)
+        assert client.get(path, headers=east).json()["data"]["applied_on"] is None
+        done = {"follow_up_action": "done", "expected_follow_up_on": "2024-02-29"}
+        assert client.patch(path, headers=east, json=done).status_code == 422
+        client.patch(path, headers=east, json={"status": "applied", "next_follow_up_on": "2024-03-01"})
+        assert len(items(east)) == 1
+        clock.now.return_value = datetime(2024, 3, 5, 1, tzinfo=UTC)
+        snooze = {**done, "follow_up_action": "snooze"}
+        assert client.patch(path, headers=west, json=snooze).json()["data"]["next_follow_up_on"] == "2024-03-07"
+        assert not items(west)
+        assert client.patch(path, headers=west, json=done).status_code == 422
+        assert items(east)[0]["next_follow_up_on"] == "2024-03-01"
+        clock.now.return_value = datetime(2024, 3, 10, 12, tzinfo=UTC)
+        assert client.patch(path, headers=west, json=done).status_code == 422
+        assert len(items(west)) == 1
+        done["expected_follow_up_on"] = "2024-03-07"
+        assert client.patch(path, headers=west, json=done).status_code == 200
+        for edit in ({"status": "applied"}, {"next_follow_up_on": None}, {"status": "applied"}):
+            assert client.patch(path, headers=west, json=edit).json()["data"]["next_follow_up_on"] is None
+        assert len(items(east)) == 1
+
+
+def test_invalid_tracking_is_atomic(client, auth_headers_a, global_job):
+    path = f"/api/jobs/{global_job.id}"
+    for payload in (
+        {"applied_on": "2099-05-01"},
+        {"applied_on": "2024-02-30"},
+        {"applied_on": "2024-02-02", "next_follow_up_on": "2024-02-01"},
+        {"status": "saved", "next_follow_up_on": "2024-01-01"},
+    ):
+        response = client.patch(path, headers=auth_headers_a, json={"status": "applied", **payload})
+        assert response.status_code == 422
+    assert client.get(path, headers=auth_headers_a).json()["data"]["applied_on"] is None

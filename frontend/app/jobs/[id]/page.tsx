@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { use } from "react";
 import Link from "next/link";
+import { ApplicationDates } from "@/components/jobs/ApplicationDates";
 import { LocationDetails } from "@/components/jobs/LocationCheck";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
@@ -69,6 +70,7 @@ export default function JobDetailPage({ params }: Props) {
 
   // Status update
   const [status, setStatus] = useState<JobStatus>("saved");
+  const [dating, setDating] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
 
   // Notes
@@ -86,6 +88,7 @@ export default function JobDetailPage({ params }: Props) {
       setJob(j);
       setStatus(j.status);
       setNotes(j.notes ?? "");
+      setDating(false);
       if (j.match_score !== null && j.match_summary !== null) {
         setScoreResult({
           match_score: j.match_score,
@@ -163,13 +166,13 @@ export default function JobDetailPage({ params }: Props) {
   // ── Status ───────────────────────────────────────────────────────────────────
 
   async function handleStatusChange(newStatus: JobStatus) {
-    if (savingStatus || newStatus === status) return;
+    if (savingStatus || dating || newStatus === status) return;
     const prev = status;
     setStatus(newStatus);
     setSavingStatus(true);
     try {
       const updated = await updateJob(id, { status: newStatus });
-      setJob((prev) => (prev ? { ...prev, status: updated.status } : null));
+      setJob((prev) => (prev ? { ...prev, ...updated } : null));
       addToast(`Status updated to "${newStatus}".`, "success");
     } catch (err) {
       setStatus(prev);
@@ -190,6 +193,7 @@ export default function JobDetailPage({ params }: Props) {
     try {
       const updated = await updateJob(id, { notes: notes.trim() });
       setJob((prev) => (prev ? { ...prev, notes: updated.notes } : null));
+      setNotes(updated.notes ?? "");
       setNotesDirty(false);
       addToast("Notes saved.", "success");
     } catch (err) {
@@ -438,7 +442,8 @@ export default function JobDetailPage({ params }: Props) {
           <select
             value={status}
             onChange={(e) => handleStatusChange(e.target.value as JobStatus)}
-            disabled={savingStatus}
+            aria-label="Application status"
+            disabled={savingStatus || dating}
             style={{
               background: "var(--color-bg)",
               border: "1px solid var(--color-border)",
@@ -457,12 +462,20 @@ export default function JobDetailPage({ params }: Props) {
               </option>
             ))}
           </select>
+          {dating && <small role="status">Save or reset the dates before changing status.</small>}
           {savingStatus && (
             <span style={{ fontSize: "0.75rem", color: "var(--color-muted)" }}>
               Updating…
             </span>
           )}
         </div>
+        <ApplicationDates
+          key={job.id}
+          job={job}
+          disabled={savingStatus}
+          onDirty={setDating}
+          onSaved={updated => setJob(prev => prev ? { ...prev, ...updated } : prev)}
+        />
       </Card>
 
       {/* ── Notes ────────────────────────────────────────────────────────── */}
@@ -474,6 +487,8 @@ export default function JobDetailPage({ params }: Props) {
           Application Notes
         </p>
         <textarea
+          aria-label="Application notes"
+          disabled={savingNotes}
           value={notes}
           onChange={(e) => {
             setNotes(e.target.value);

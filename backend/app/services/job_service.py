@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import cast
 
 from sqlalchemy import and_, asc, desc, false, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.locations import clean_location
@@ -183,11 +184,53 @@ class JobService:
 
     # ── Update ────────────────────────────────────────────────────────────
 
+    @staticmethod
+    def _tracking_dates(
+        row: UserJob | None, patch: JobUpdateRequest, today: date,
+    ) -> tuple[date | None, date | None]:
+        previous = row.status if row else "saved"
+        status = patch.status or previous
+        applied = row.applied_on if row else None
+        reminder = row.next_follow_up_on if row else None
+        supplied = patch.model_fields_set
+        if patch.follow_up_action:
+            if supplied - {"follow_up_action", "expected_follow_up_on"}:
+                raise ValueError("Send a follow-up action separately from edits.")
+            if not reminder or reminder > today or status not in ("applied", "interview"):
+                raise ValueError("This follow-up is no longer due. Refresh the dashboard.")
+            if patch.expected_follow_up_on and reminder != patch.expected_follow_up_on:
+                raise ValueError("This follow-up changed. Refresh the dashboard.")
+            return applied, today + timedelta(days=3) if patch.follow_up_action == "snooze" else None
+
+        if "applied_on" in supplied:
+            applied = patch.applied_on
+        # Only a new transition can supply defaults. A missing reminder on an
+        # existing application may have been explicitly cleared or completed.
+        first_application = status == "applied" and previous != "applied" and not (row and row.applied_on)
+        if first_application and "applied_on" not in supplied:
+            applied = today
+        if "next_follow_up_on" in supplied:
+            reminder = patch.next_follow_up_on
+        elif first_application and applied and not reminder:
+            reminder = applied + timedelta(days=7)
+
+        if status not in ("applied", "interview"):
+            if patch.next_follow_up_on:
+                raise ValueError("Choose Applied or Interview before scheduling a follow-up.")
+            reminder = None
+        if applied and "applied_on" in supplied and applied > today:
+            raise ValueError("The applied date cannot be in the future.")
+        if applied and reminder and reminder < applied:
+            raise ValueError("The follow-up cannot be earlier than the applied date.")
+        return applied, reminder
+
     def update_job(
         self,
         job_id: uuid.UUID,
         body: JobUpdateRequest,
         user_id: uuid.UUID | None = None,
+        *,
+        today: date | None = None,
     ) -> JobUpdateResponse:
         uid = self._resolve_user_id(user_id)
         job = self.db.get(Job, str(job_id))
@@ -200,30 +243,31 @@ class JobService:
                 f"Must be one of: {', '.join(sorted(VALID_STATUSES))}"
             )
 
-        user_job = self.db.scalar(
-            select(UserJob).where(
-                UserJob.job_id == job.id,
-                UserJob.user_id == uid,
-            )
-        )
         now = datetime.now(UTC)
+        # Serialize concurrent edits of this user's application, including first use.
+        # Validate before saving so a bad patch cannot partially change a status.
+        tracking = select(UserJob).where(
+            UserJob.job_id == job.id, UserJob.user_id == uid,
+        ).with_for_update().execution_options(populate_existing=True)
+        user_job = self.db.scalar(tracking)
         if user_job is None:
-            user_job = UserJob(
-                id=uuid.uuid4(),
-                user_id=uid,
-                job_id=job.id,
-                status=body.status if body.status is not None else "saved",
-                notes=body.notes,
-                created_at=now,
-                updated_at=now,
+            self._tracking_dates(None, body, today or now.date())
+            self.db.execute(
+                insert(UserJob).values(
+                    id=uuid.uuid4(), user_id=uid, job_id=job.id, status="saved",
+                    created_at=now, updated_at=now,
+                ).on_conflict_do_nothing(index_elements=["user_id", "job_id"])
             )
-            self.db.add(user_job)
-        else:
-            if body.status is not None:
-                user_job.status = body.status
-            if body.notes is not None:
-                user_job.notes = body.notes
-            user_job.updated_at = now
+            user_job = self.db.scalars(tracking).one()
+
+        applied, reminder = self._tracking_dates(user_job, body, today or now.date())
+        user_job.applied_on = applied
+        user_job.next_follow_up_on = reminder
+        if body.status is not None:
+            user_job.status = body.status
+        if body.notes is not None:
+            user_job.notes = body.notes
+        user_job.updated_at = now
 
         self.db.commit()
         self.db.refresh(user_job)
@@ -232,6 +276,8 @@ class JobService:
             id=job.id,
             status=user_job.status,
             notes=user_job.notes,
+            applied_on=user_job.applied_on,
+            next_follow_up_on=user_job.next_follow_up_on,
         )
 
     # ── Delete ────────────────────────────────────────────────────────────
@@ -420,6 +466,8 @@ class JobService:
                 ~Job.user_jobs.any(
                     or_(
                         UserJob.status != "saved",
+                        UserJob.applied_on.isnot(None),
+                        UserJob.next_follow_up_on.isnot(None),
                         and_(UserJob.notes.isnot(None), UserJob.notes != ""),
                     )
                 ),
@@ -534,6 +582,8 @@ class JobService:
             location=clean_location(job.location) if job.source == "yc_jobs" else job.location,
             status=status,
             notes=notes,
+            applied_on=user_job.applied_on if user_job else None,
+            next_follow_up_on=user_job.next_follow_up_on if user_job else None,
             match_score=match_score,
             missing_skills=missing_skills,
             match_summary=match_summary,

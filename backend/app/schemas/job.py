@@ -19,8 +19,8 @@ Relationship to models:
 """
 
 import uuid
-from datetime import datetime
-from typing import Any, Generic, TypeVar
+from datetime import date, datetime
+from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -143,6 +143,8 @@ class JobResponse(BaseModel):
     # Tracking
     status: str
     notes: str | None
+    applied_on: date | None = None
+    next_follow_up_on: date | None = None
 
     # Match results (null until scored)
     match_score: int | None
@@ -168,14 +170,14 @@ class JobResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Job — update request
 # Accepted by PATCH /api/jobs/{id}.
-# Only status and notes are mutable by the user.
+# Personal tracking fields. Omitted dates stay unchanged; null explicitly clears.
 # ---------------------------------------------------------------------------
 
 class JobUpdateRequest(BaseModel):
     """
     Mutable fields on a job record.
 
-    Both fields are optional — send only what you're changing.
+    Fields are optional — send only what you're changing.
     Sending an empty body {} is valid (no-op update).
     """
 
@@ -187,6 +189,20 @@ class JobUpdateRequest(BaseModel):
         default=None,
         description="Free-text notes. Set to empty string to clear.",
     )
+
+    applied_on: date | None = None
+    next_follow_up_on: date | None = None
+    expected_follow_up_on: date | None = None
+    follow_up_action: Literal["done", "snooze"] | None = None
+
+    @field_validator("applied_on", "next_follow_up_on", "expected_follow_up_on", mode="before")
+    @classmethod
+    def calendar_date(cls, value: Any) -> Any:
+        if value is None or type(value) is date:
+            return value
+        if not isinstance(value, str) or len(value) != 10 or value[4] != "-" or value[7] != "-":
+            raise ValueError("Use a calendar date (YYYY-MM-DD).")
+        return value
 
     @field_validator("status")
     @classmethod
@@ -208,6 +224,8 @@ class JobUpdateResponse(BaseModel):
     id: uuid.UUID
     status: str
     notes: str | None
+    applied_on: date | None = None
+    next_follow_up_on: date | None = None
 
 
 # ---------------------------------------------------------------------------

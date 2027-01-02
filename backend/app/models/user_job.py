@@ -12,10 +12,11 @@ Architecture:
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -68,6 +69,9 @@ class UserJob(Base):
         server_default="saved",
         doc=f"Application tracking status. One of: {JOB_STATUS_VALUES}. Defaults to 'saved'.",
     )
+
+    applied_on: Mapped[date | None] = mapped_column(Date)
+    next_follow_up_on: Mapped[date | None] = mapped_column(Date)
 
     notes: Mapped[str | None] = mapped_column(
         Text,
@@ -131,6 +135,8 @@ class UserJob(Base):
     # ── Constraints & Indexes ────────────────────────────────────────────────
     __table_args__ = (
         UniqueConstraint("user_id", "job_id", name="uq_user_jobs_user_id_job_id"),
+        Index("ix_user_jobs_follow_up", "user_id", "next_follow_up_on",
+              postgresql_where=text("next_follow_up_on IS NOT NULL")),
         Index("idx_user_jobs_job_id", "job_id"),
         Index("idx_user_jobs_user_id", "user_id"),
         Index("idx_user_jobs_user_status", "user_id", "status"),
