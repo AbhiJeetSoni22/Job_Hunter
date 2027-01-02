@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import "@fontsource-variable/bricolage-grotesque/index.css";
-import "@fontsource-variable/instrument-sans/index.css";
 import "./trail.css";
 import { Match, Sidebar, Terrain, Icon } from "./Trail";
 import { FollowUps } from "./FollowUps";

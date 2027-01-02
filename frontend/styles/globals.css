@@ -314,7 +314,6 @@ body {
   gap: 8px 24px;
   padding-block: 20px;
 }
-html:has(.trail) .site-footer > div { max-width: 1248px; }
 .footer-brand {
   color: var(--color-text);
   font-family: var(--heading, inherit);

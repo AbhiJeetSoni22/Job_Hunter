@@ -1,37 +1,6 @@
-html:has(header[data-workspace]):has(.trail) {
-  --color-bg:#f4f6f4;
-  --color-surface:#fff;
-  --color-text:#15232c;
-  --color-muted:#50626d;
-  --color-border:#d6dfde;
-  --color-surface-hover:#ecf2f1;
-  --accent:#ff8a4c;
-  --trail-ink:#a8400c;
-  --mint:#087359;
-  --map:#9baca8;
-  --heading:"Bricolage Grotesque Variable",sans-serif;
-  --body:"Instrument Sans Variable",sans-serif;
-  --jh-rose:var(--trail-ink);
-  --color-subtle:var(--color-muted);
-}
-html[data-workspace-theme=dark]:has(header[data-workspace]):has(.trail) {
-  --color-bg:#101820;
-  --color-surface:#18232d;
-  --color-text:#eef2f0;
-  --color-muted:#93a4ad;
-  --color-border:#30404b;
-  --color-surface-hover:#22323e;
-  --trail-ink:#ff8a4c;
-  --mint:#5fd0a5;
-  --map:#59737f;
-}
 html:has(header[data-workspace]):has(.trail) body {font-family:var(--body);background:var(--color-bg);color:var(--color-text)}
-html:has(.trail) header[data-workspace] nav {height:72px}
-html:has(.trail) header nav > a > span:last-child {font:750 21px var(--heading)}
-html:has(.trail) header nav a[aria-current] {color:var(--trail-ink)!important;background:transparent!important;border-color:transparent!important;box-shadow:0 3px var(--accent);border-radius:0}
-html:has(.trail) header nav > a > span:first-child {--jh-rose:var(--accent);--color-surface:#101820;background:none!important;box-shadow:none!important}
-html:has(.trail) :is(a,button):focus-visible {outline:3px solid var(--trail-ink);outline-offset:3px}
-html:has(.trail) main,html:has(.trail) nav {max-width:1248px}
+.trail :is(a,button):focus-visible {outline:3px solid var(--trail-ink);outline-offset:3px}
+html:has(.trail) main {max-width:1248px}
 .trail {font-size:14px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
 .trail :is(h1,h2,h3,strong) {font-family:var(--heading);letter-spacing:-.035em;font-weight:700;line-height:1.15}
 .trail h1 {font-size:clamp(28px,3vw,40px)}
@@ -103,7 +72,6 @@ html:has(.trail) main,html:has(.trail) nav {max-width:1248px}
   .terrain {width:52%}
 }
 @media(max-width:640px){
-  html:has(.trail) header[data-workspace] nav {height:60px}
   .summit {align-items:flex-start;flex-direction:column;gap:16px;min-height:0}
   .terrain {width:42%;height:84px;top:52px;mask-image:linear-gradient(to right,transparent,#000)}
   .sync {flex-direction:row;gap:16px;flex-wrap:wrap}

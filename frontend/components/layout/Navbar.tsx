@@ -17,7 +17,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
-  const workspace = pathname === "/dashboard" || pathname === "/jobs" || pathname === "/profile";
+  const workspace = NAV_LINKS.some(({ href }) => pathname === href || pathname.startsWith(href + "/"));
   const [night, setNight] = useState(false);
   useEffect(() => {
     setNight(document.documentElement.dataset.workspaceTheme === "dark");

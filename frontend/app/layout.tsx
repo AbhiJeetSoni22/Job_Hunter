@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/bricolage-grotesque/index.css";
+import "@fontsource-variable/instrument-sans/index.css";
 import "@/styles/globals.css";
 import "@/styles/workspace.css";
 import type { ReactNode } from "react";

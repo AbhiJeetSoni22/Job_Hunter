@@ -1,4 +1,4 @@
-/* Scope the two palettes to the redesigned catalog and dashboard. */
+/* Page colors for the catalog and profile. */
 html:has(header[data-workspace]) {
   color-scheme: light;
   --color-bg: #f7f5f2;
@@ -67,25 +67,71 @@ html:has(header[data-workspace]) body {
   color: var(--color-text);
   font-family: "Segoe UI", system-ui, sans-serif;
 }
+/* Shared navigation and footer keep the dashboard typography and frame on every tab. */
+html:has(header[data-workspace]):has(.trail),
+header[data-workspace],
+header[data-workspace] ~ .site-footer {
+  --color-bg: #f4f6f4;
+  --color-surface: #fff;
+  --color-text: #15232c;
+  --color-muted: #50626d;
+  --color-border: #d6dfde;
+  --color-surface-hover: #ecf2f1;
+  --accent: #ff8a4c;
+  --trail-ink: #a8400c;
+  --mint: #087359;
+  --map: #9baca8;
+  --heading: "Bricolage Grotesque Variable",sans-serif;
+  --body: "Instrument Sans Variable",sans-serif;
+  --jh-rose: var(--trail-ink);
+  --color-subtle: var(--color-muted);
+}
+html[data-workspace-theme=dark]:has(header[data-workspace]):has(.trail),
+html[data-workspace-theme=dark] header[data-workspace],
+html[data-workspace-theme=dark] header[data-workspace] ~ .site-footer {
+  --color-bg: #101820;
+  --color-surface: #18232d;
+  --color-text: #eef2f0;
+  --color-muted: #93a4ad;
+  --color-border: #30404b;
+  --color-surface-hover: #22323e;
+  --trail-ink: #ff8a4c;
+  --mint: #5fd0a5;
+  --map: #59737f;
+}
+header[data-workspace], header[data-workspace] ~ .site-footer {
+  font-family: var(--body);
+  color: var(--color-text);
+}
+header[data-workspace] ~ .site-footer { color: var(--color-subtle); }
+:is(header[data-workspace], header[data-workspace] ~ .site-footer) :is(a, button):focus-visible {
+  outline: 3px solid var(--trail-ink);
+  outline-offset: 3px;
+}
+header[data-workspace] nav, header[data-workspace] ~ .site-footer > div {
+  max-width: 1248px;
+}
 header[data-workspace].nav-glass {
   background: color-mix(in srgb, var(--color-surface) 94%, transparent) !important;
   border-color: var(--color-border) !important;
 }
 header[data-workspace] nav > div.hidden {flex:1;justify-content:space-between;}
-header[data-workspace] nav { height: 68px; gap: 16px; }
+header[data-workspace] nav { height: 72px; gap: 16px; }
 header[data-workspace] nav > a > span:first-child {
+  --jh-rose: var(--accent);
+  --color-surface: #101820;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   width: 32px;
   height: 32px;
 }
-header[data-workspace] nav > a > span:last-child {font-size: 19px; letter-spacing: -.8px;}
+header[data-workspace] nav > a > span:last-child {font: 750 21px var(--heading); letter-spacing: -.8px;}
 header[data-workspace] nav a[aria-current] {
   background: transparent !important;
   color: var(--jh-rose) !important;
   border-color: transparent !important;
-  box-shadow: 0 3px var(--jh-rose);
+  box-shadow: 0 3px var(--accent);
   border-radius: 0;
 }
 .jh-theme {
@@ -245,7 +291,7 @@ header[data-workspace] nav a[aria-current] {
 .jh-dashboard :focus-visible,.jh-jobs :focus-visible,.jh-theme:focus-visible {outline:2px solid var(--jh-rose);outline-offset:2px}
 .jh-search input:focus-visible {outline:none;}
 @media(max-width:767px) {
-  header[data-workspace] nav {height:58px;gap:10px}
+  header[data-workspace] nav {height:60px;gap:10px}
   .jh-dashboard {gap:14px}
   .jh-welcome {width:100%;padding:20px 16px 65px}
   .jh-welcome h1 {font-size:29px}
