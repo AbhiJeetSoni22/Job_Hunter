@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { LocationBadge, ProfileSignals } from "@/components/jobs/LocationCheck";
-import { useEffect, useState } from "react";
-import { getJob, updateJob } from "@/lib/api";
-import type { DashboardStats, Job, JobStatus, TopMatchItem } from "@/lib/types";
+import { useState } from "react";
+import { updateJob } from "@/lib/api";
+import type { DashboardStats, JobStatus, TopMatchItem } from "@/lib/types";
 
 const stages = {
   saved: "Tracked", applied: "Applied", interview: "Interview", offer: "Offer", rejected: "Rejected",
@@ -46,21 +46,8 @@ export function Terrain() {
 }
 
 export function Match({ item, changed }: { item: TopMatchItem; changed: (id:string, status:JobStatus)=>void }) {
-  const [job, setJob] = useState<Job | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    getJob(item.id).then(data => {
-      if (active) setJob(data);
-    }).catch(() => {
-      if (active) setFailed(true);
-    });
-    return () => { active = false; };
-  }, [item.id, attempt]);
 
   async function markApplied() {
     setSaving(true);
@@ -75,7 +62,7 @@ export function Match({ item, changed }: { item: TopMatchItem; changed: (id:stri
     }
   }
 
-  const missing = job?.missing_skills ?? [];
+  const missing = item.missing_skills ?? [];
   const tracked = item.status === "saved";
   return <li className="trail-card match">
     <div className="meter" aria-label={`${item.match_score}% match`}>
@@ -87,19 +74,18 @@ export function Match({ item, changed }: { item: TopMatchItem; changed: (id:stri
     </div>
     <div className="role">
       <h3><Link href={`/jobs/${item.id}`}>{item.title}</Link></h3>
-      <div className="meta"><b>{item.company}</b>{job?.location && <span><Icon name="pin"/>{job.location}</span>}</div>
+      <div className="meta"><b>{item.company}</b>{item.location && <span><Icon name="pin"/>{item.location}</span>}</div>
       <div className="flex flex-wrap gap-2 mt-2">
-        <LocationBadge check={job?.location_check ?? item.location_check} />
-        <ProfileSignals job={job ?? item} />
+        <LocationBadge check={item.location_check} />
+        <ProfileSignals job={item} />
       </div>
       {missing.length > 0 && <div className="skills">Missing skills
         {missing.slice(0,3).map((skill,i) => <span key={i}>{skill}</span>)}
         {missing.length > 3 && <Link href={`/jobs/${item.id}`}>+{missing.length-3} more</Link>}
       </div>}
-      {!job && (failed ? <span role="alert">Details unavailable. <button onClick={() => {setFailed(false); setAttempt(n=>n+1);}}>Retry</button></span> : <span>Loading details…</span>)}
     </div>
     <div className="actions">
-      {job && /^https?:\/\//i.test(job.url) && <a className="apply" href={job.url} target="_blank" rel="noopener noreferrer">Apply <Icon name="out"/></a>}
+      {/^https?:\/\//i.test(item.url) && <a className="apply" href={item.url} target="_blank" rel="noopener noreferrer">Apply <Icon name="out"/></a>}
       {tracked ? <button disabled={saving} onClick={markApplied} aria-label={`Mark as applied: ${item.title} at ${item.company}`}><Icon name="check"/>{saving ? "Updating…" : "Mark as applied"}</button>
         : <Link href={`/jobs/${item.id}`}><Icon name={item.status}/>{stages[item.status]}</Link>}
       {error && <span role="alert">Update failed. Try again.</span>}

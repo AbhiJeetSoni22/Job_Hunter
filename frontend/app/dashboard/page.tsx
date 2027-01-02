@@ -138,28 +138,27 @@ export default function DashboardPage() {
     const version = ++statsVersion.current;
     setLoading(true);
     setError(null);
-    let hasResume: boolean | null = null;
+    // Sync completion still needs resume availability before it starts scoring.
+    // Match cards can render independently of the resume and scraper requests.
+    const summary = fetchStats().catch(() => null);
     try {
-      const [s, d] = await Promise.allSettled([
-        fetchStats(),
-        getDashboardStats(),
-      ]);
-      if (version !== statsVersion.current) return { hasResume };
-      if (s.status === "fulfilled") {
-        setStats(s.value);
-        hasResume = s.value.hasResume;
+      const dashboard = await getDashboardStats();
+      if (version !== statsVersion.current) return { hasResume: null };
+      setDashStats(dashboard);
+      if (dashboard.top_matches.length) setLoading(false);
+    } catch (err) {
+      if (version === statsVersion.current) {
+        setError(err instanceof ApiClientError ? err.message : "Failed to load dashboard statistics.");
+        setLoading(false);
       }
-      if (d.status === "fulfilled") {
-        setDashStats(d.value);
-      } else if (d.reason) {
-        setError(d.reason instanceof ApiClientError ? d.reason.message : "Failed to load dashboard statistics.");
-      }
-    } catch {
-      setError("An unexpected error occurred while loading dashboard data.");
-    } finally {
-      if (version === statsVersion.current) setLoading(false);
     }
-    return { hasResume };
+
+    // The empty state depends on whether the user has a resume.
+    const stats = await summary;
+    if (version !== statsVersion.current) return { hasResume: null };
+    if (stats) setStats(stats);
+    setLoading(false);
+    return { hasResume: stats?.hasResume ?? null };
   }, []);
 
   const startScoringPoll = useCallback(
@@ -326,11 +325,12 @@ export default function DashboardPage() {
       restoring = true;
       const firstRead = initial;
       initial = false;
+      if (firstRead) void loadStats();
       setCheckingSync(true);
       try {
         const [task] = await listTasks({ task_type: "scrape", limit: 1 });
         if (disposed || requesting.current || poller.active) return;
-        if (firstRead || lastCheckedId !== task?.id) void loadStats();
+        if (!firstRead && lastCheckedId !== task?.id) void loadStats();
         if (task) observeSync(task);
         if (task && (task.status === "queued" || task.status === "running")) {
           setSyncing(true);
@@ -343,7 +343,6 @@ export default function DashboardPage() {
         }
       } catch {
         if (!disposed && !requesting.current && !poller.active) {
-          if (firstRead) void loadStats();
           setSyncResult("Sync status unavailable");
         }
       } finally {

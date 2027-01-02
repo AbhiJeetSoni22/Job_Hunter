@@ -18,6 +18,7 @@ from datetime import date
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
+from app.locations import clean_location
 from app.models.candidate_profile import CandidateProfile
 from app.models.job import Job
 from app.models.user_job import UserJob
@@ -151,6 +152,9 @@ class DashboardService:
                 Job.description,
                 remote_region().label("region"),
                 Job.company,
+                Job.location,
+                Job.url,
+                UserJob.missing_skills,
                 UserJob.match_score,
                 Job.source,
                 func.coalesce(UserJob.status, "saved").label("status"),
@@ -168,6 +172,9 @@ class DashboardService:
                 requirements=compare_requirements(row.description, profile),
                 title=row.title,
                 company=row.company,
+                location=clean_location(row.location) if row.source == "yc_jobs" else row.location,
+                url=row.url,
+                missing_skills=row.missing_skills or [],
                 match_score=row.match_score,
                 source=row.source,
                 status=row.status,

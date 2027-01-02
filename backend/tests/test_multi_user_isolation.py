@@ -328,6 +328,8 @@ class TestDashboardIsolation:
         service_a.update_job(global_job.id, JobUpdateRequest(status="applied"))
         user_job_a = db.query(UserJob).filter_by(job_id=global_job.id, user_id=user_a.id).one()
         user_job_a.match_score = 90
+        user_job_a.missing_skills = ["Python", "React"]
+        user_job_a.notes = "private"
         db.commit()
 
         # Dashboard for User A reflects their activity
@@ -345,6 +347,19 @@ class TestDashboardIsolation:
         assert dash_b.applications_submitted == 0
         assert dash_b.best_match_score is None
         assert dash_b.top_matches == []
+
+        # Two scores for the same listing must keep personal skills separate.
+        JobService(db, user_id=user_b.id).update_job(global_job.id, JobUpdateRequest(status="saved"))
+        user_job_b = db.query(UserJob).filter_by(job_id=global_job.id, user_id=user_b.id).one()
+        user_job_b.match_score = 75
+        user_job_b.missing_skills = ["Go"]
+        db.commit()
+        card = dash_a.top_matches[0]
+        assert card.missing_skills == ["Python", "React"]
+        assert card.url == global_job.url
+        assert card.location == global_job.location
+        assert {"description", "notes", "match_summary"}.isdisjoint(card.model_dump())
+        assert DashboardService(db, user_id=user_b.id).get_stats().top_matches[0].missing_skills == ["Go"]
 
 
 class TestScoringRunIsolation:

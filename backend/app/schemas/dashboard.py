@@ -30,8 +30,7 @@ class TopMatchItem(BaseModel):
     """
     Compact representation of a top-scoring job for the dashboard.
 
-    Mirrors the fields requested by the Top Matches spec: title,
-    company, match score, source, and job status.
+    Includes the card fields without exposing the full description or private notes.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -41,6 +40,9 @@ class TopMatchItem(BaseModel):
     requirements: dict[str, RequirementCheck] = Field(default_factory=dict)
     title: str
     company: str
+    location: str | None
+    url: str
+    missing_skills: list[str]
     match_score: int
     source: str
     status: str

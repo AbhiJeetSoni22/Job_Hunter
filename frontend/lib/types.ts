@@ -153,6 +153,9 @@ export interface ScoreResponse {
 // ── Dashboard (Phase 5) ──────────────────────────────────────────────────────
 
 export interface TopMatchItem {
+  location: string | null;
+  url: string;
+  missing_skills: string[];
   requirements?: JobListItem["requirements"];
   location_check?: LocationCheck | null;
   id: string;
@@ -335,6 +338,9 @@ export interface ScoreResponse {
 // ── Dashboard (Phase 5) ──────────────────────────────────────────────────────
 
 export interface TopMatchItem {
+  location: string | null;
+  url: string;
+  missing_skills: string[];
   requirements?: JobListItem["requirements"];
   id: string;
   title: string;
